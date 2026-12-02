@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Printer,
   FileDown,
+  FileSpreadsheet,
   Cross,
 } from 'lucide-react';
 
@@ -22,8 +23,13 @@ import type { Associate } from '../types';
 import { api } from '../lib/api';
 import { AssociateModal } from './AssociateModal';
 import { LdapSearchModal } from './LdapSearchModal';
+import { GiftSpreadsheetModal } from './GiftSpreadsheetModal';
 
-export const AssociatesPage: React.FC = () => {
+interface AssociatesPageProps {
+  isAdmin?: boolean;
+}
+
+export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false }) => {
   // Associates State
   const [associates, setAssociates] = useState<Associate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,6 +54,9 @@ export const AssociatesPage: React.FC = () => {
 
   // LDAP Search Modal
   const [isLdapModalOpen, setIsLdapModalOpen] = useState(false);
+
+  // Christmas Gift Spreadsheet Modal (ADMIN only)
+  const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
 
   // Print & Selection State
   const [isPrinting, setIsPrinting] = useState(false);
@@ -329,6 +338,18 @@ export const AssociatesPage: React.FC = () => {
               <FileDown className="w-4 h-4" />
               <span>Exportar PDF (LGPD)</span>
             </a>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setIsGiftModalOpen(true)}
+                className="flex items-center space-x-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold rounded-xl shadow-sm transition cursor-pointer"
+                title="Exportar planilha timbrada em Excel (.xlsx) para controle de retirada do brinde de Natal"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Planilha Brinde de Natal</span>
+              </button>
+            )}
 
             <button
               onClick={() => setIsLdapModalOpen(true)}
@@ -823,6 +844,25 @@ export const AssociatesPage: React.FC = () => {
           fetchAssociates();
         }}
       />
+
+      {/* Christmas Gift Control Spreadsheet Export Modal (ADMIN only) */}
+      {isAdmin && (
+        <GiftSpreadsheetModal
+          isOpen={isGiftModalOpen}
+          onClose={() => setIsGiftModalOpen(false)}
+          departmentsList={departmentsList}
+          currentFilters={{
+            search,
+            activeFilter,
+            cardFilter,
+            departmentFilter,
+            birthDateFilter,
+            admissionDateFilter,
+            letterFilter,
+            activeFiltersCount,
+          }}
+        />
+      )}
     </div>
 
     {/* ESTRUTURA DE IMPRESSÃO DEDICADA E TIMBRADA (PAPEL / PDF) */}

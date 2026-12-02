@@ -1,5 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import * as fs from 'fs';
+import * as path from 'path';
 import PDFDocument from 'pdfkit';
+import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { LdapService, normalizeDepartmentName } from '../ldap/ldap.service';
 import { CreateAssociateDto } from './dto/create-associate.dto';
@@ -830,5 +833,883 @@ export class AssociatesService implements OnModuleInit {
 
       doc.end();
     });
+  }
+
+  async verifyAdminAuthorization(authHeader?: string): Promise<boolean> {
+    if (!authHeader) return false;
+
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const match = token.match(/^token-hrsj-([0-9a-fA-F-]{36})-\d+$/);
+    if (!match) return false;
+
+    const userId = match[1];
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, active: true },
+    });
+
+    return Boolean(user && user.active && user.role === 'ADMIN');
+  }
+
+  private resolveHospitalLogoPath(): string | null {
+    const candidates = [
+      path.join(__dirname, '..', 'assets', 'logo-hrsj.jpg'),
+      path.join(process.cwd(), 'src', 'assets', 'logo-hrsj.jpg'),
+      path.join(process.cwd(), 'dist', 'assets', 'logo-hrsj.jpg'),
+    ];
+
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) {
+        return candidate;
+      }
+    }
+
+    return null;
+  }
+
+  private extractCleanDepartment(address?: string | null): string {
+    if (!address || !address.trim()) return 'Não informado';
+    if (address.startsWith('Departamento: ')) {
+      return address.substring('Departamento: '.length).trim() || 'Não informado';
+    }
+    return address.trim();
+  }
+
+  private extractInitialLetter(name?: string | null): string {
+    if (!name || !name.trim()) return 'Outros';
+    const normalized = name
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase();
+    const firstChar = normalized.charAt(0);
+    return /^[A-Z]$/.test(firstChar) ? firstChar : 'Outros';
+  }
+
+  private sanitizeWorksheetName(rawName: string, usedNames: Set<string>): string {
+    // Excel forbids: \ / ? * [ ] : and leading/trailing single quotes, max 31 chars
+    let cleaned = rawName
+      .replace(/[\\/?*[\]:]/g, ' - ')
+      .replace(/\s+/g, ' ')
+      .replace(/^'+|'+$/g, '')
+      .trim();
+
+    if (!cleaned) {
+      cleaned = 'Planilha';
+    }
+
+    let candidate = cleaned.slice(0, 31).trim().replace(/^'+|'+$/g, '') || 'Planilha';
+    let counter = 2;
+    while (usedNames.has(candidate.toLowerCase())) {
+      const suffix = ` (${counter})`;
+      const base = cleaned.slice(0, Math.max(1, 31 - suffix.length)).trim();
+      candidate = `${base}${suffix}`;
+      counter++;
+    }
+
+    usedNames.add(candidate.toLowerCase());
+    return candidate;
+  }
+
+  private createStyledHeaderBlock(params: {
+    worksheet: ExcelJS.Worksheet;
+    totalCols: number;
+    lastColLetter: string;
+    logoId: number | null;
+    sheetTitle: string;
+    sheetSubtitle: string;
+    metaLeft: string;
+    metaRight: string;
+  }) {
+    const {
+      worksheet,
+      totalCols,
+      lastColLetter,
+      logoId,
+      sheetTitle,
+      sheetSubtitle,
+      metaLeft,
+      metaRight,
+    } = params;
+
+    const COLOR_NAVY = 'FF1B4978';
+    const COLOR_BLUE = 'FF2B74B9';
+    const COLOR_SOFT_BLUE = 'FFEFF6FF';
+    const COLOR_SOFT_BORDER = 'FFBFDBFE';
+    const COLOR_TEXT_MUTED = 'FF475569';
+    const COLOR_WHITE = 'FFFFFFFF';
+
+    worksheet.getRow(1).height = 24;
+    worksheet.getRow(2).height = 30;
+    worksheet.getRow(3).height = 22;
+
+    for (let r = 1; r <= 3; r++) {
+      for (let c = 1; c <= totalCols; c++) {
+        worksheet.getCell(r, c).fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: COLOR_WHITE },
+        };
+      }
+    }
+
+    worksheet.mergeCells('A1:B3');
+
+    if (logoId !== null) {
+      worksheet.addImage(logoId, {
+        tl: { col: 0.1, row: 0.14 },
+        ext: { width: 206, height: 87 },
+        editAs: 'oneCell',
+      });
+    } else {
+      const fallbackCell = worksheet.getCell('A1');
+      fallbackCell.value = 'HOSPITAL REGIONAL DE SÃO JERÔNIMO';
+      fallbackCell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: COLOR_BLUE } };
+      fallbackCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+    }
+
+    worksheet.mergeCells(`C1:${lastColLetter}1`);
+    const orgCell = worksheet.getCell('C1');
+    orgCell.value = 'ASSOCIAÇÃO DOS FUNCIONÁRIOS • HRSJ';
+    orgCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLOR_BLUE } };
+    orgCell.alignment = { horizontal: 'right', vertical: 'bottom' };
+
+    worksheet.mergeCells(`C2:${lastColLetter}2`);
+    const titleCell = worksheet.getCell('C2');
+    titleCell.value = sheetTitle.toUpperCase();
+    titleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: COLOR_NAVY } };
+    titleCell.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+
+    worksheet.mergeCells(`C3:${lastColLetter}3`);
+    const subtitleCell = worksheet.getCell('C3');
+    subtitleCell.value = sheetSubtitle;
+    subtitleCell.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: COLOR_TEXT_MUTED } };
+    subtitleCell.alignment = { horizontal: 'right', vertical: 'top' };
+
+    for (let c = 1; c <= totalCols; c++) {
+      worksheet.getCell(3, c).border = {
+        bottom: { style: 'medium', color: { argb: COLOR_BLUE } },
+      };
+    }
+
+    // Row 4: Metadata & Control Bar
+    worksheet.getRow(4).height = 23;
+    worksheet.mergeCells('A4:B4');
+    const metaLeftCell = worksheet.getCell('A4');
+    metaLeftCell.value = metaLeft;
+    metaLeftCell.font = { name: 'Calibri', size: 8.5, bold: true, color: { argb: COLOR_NAVY } };
+    metaLeftCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+
+    worksheet.mergeCells(`C4:${lastColLetter}4`);
+    const metaRightCell = worksheet.getCell('C4');
+    metaRightCell.value = metaRight;
+    metaRightCell.font = { name: 'Calibri', size: 8.5, bold: true, color: { argb: COLOR_NAVY } };
+    metaRightCell.alignment = { horizontal: 'right', vertical: 'middle' };
+
+    for (let c = 1; c <= totalCols; c++) {
+      const cell = worksheet.getCell(4, c);
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: COLOR_SOFT_BLUE },
+      };
+      cell.border = {
+        top: { style: 'thin', color: { argb: COLOR_SOFT_BORDER } },
+        bottom: { style: 'thin', color: { argb: COLOR_SOFT_BORDER } },
+        left: c === 1 ? { style: 'thin', color: { argb: COLOR_SOFT_BORDER } } : undefined,
+        right: c === totalCols ? { style: 'thin', color: { argb: COLOR_SOFT_BORDER } } : undefined,
+      };
+    }
+
+    // Row 5: Breathing spacer
+    worksheet.getRow(5).height = 7;
+  }
+
+  private buildAssociateListWorksheet(params: {
+    workbook: ExcelJS.Workbook;
+    tabName: string;
+    logoId: number | null;
+    sheetTitle: string;
+    sheetSubtitle: string;
+    associates: Array<{ id: string; name: string; address: string | null; active: boolean }>;
+    includeDepartment: boolean;
+    extraBlankRows: number;
+    metaLeft: string;
+    footerLeft: string;
+  }) {
+    const {
+      workbook,
+      tabName,
+      logoId,
+      sheetTitle,
+      sheetSubtitle,
+      associates,
+      includeDepartment,
+      extraBlankRows,
+      metaLeft,
+      footerLeft,
+    } = params;
+
+    const COLOR_NAVY = 'FF1B4978';
+    const COLOR_BLUE = 'FF2B74B9';
+    const COLOR_SOFT_BLUE = 'FFEFF6FF';
+    const COLOR_ZEBRA = 'FFF8FAFC';
+    const COLOR_BORDER_LIGHT = 'FFCBD5E1';
+    const COLOR_BORDER_ROW = 'FF94A3B8';
+    const COLOR_TEXT_DARK = 'FF0F172A';
+    const COLOR_TEXT_MUTED = 'FF475569';
+    const COLOR_TEXT_SEQ = 'FF64748B';
+    const COLOR_WHITE = 'FFFFFFFF';
+
+    const worksheet = workbook.addWorksheet(tabName, {
+      views: [{ state: 'frozen', ySplit: 6, showGridLines: true }],
+      pageSetup: {
+        paperSize: 9, // A4
+        orientation: 'portrait',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        horizontalCentered: true,
+        margins: {
+          left: 0.35,
+          right: 0.35,
+          top: 0.4,
+          bottom: 0.55,
+          header: 0.2,
+          footer: 0.25,
+        },
+        printTitlesRow: '6:6',
+      },
+    });
+
+    // Google Sheets & Excel safe footer: short left text, empty center (prevents overlap), and "&P" without "&N"
+    const safeLeft = footerLeft.slice(0, 42).replace(/&/g, '&&');
+    worksheet.headerFooter.oddFooter = `&L${safeLeft}&RPágina &P`;
+
+    const totalCols = includeDepartment ? 5 : 4;
+    const lastColLetter = includeDepartment ? 'E' : 'D';
+
+    if (includeDepartment) {
+      worksheet.columns = [
+        { key: 'seq', width: 6.5 },
+        { key: 'name', width: 35 },
+        { key: 'department', width: 22 },
+        { key: 'date', width: 17 },
+        { key: 'signature', width: 32 },
+      ];
+    } else {
+      worksheet.columns = [
+        { key: 'seq', width: 6.5 },
+        { key: 'name', width: 44 },
+        { key: 'date', width: 20 },
+        { key: 'signature', width: 38 },
+      ];
+    }
+
+    this.createStyledHeaderBlock({
+      worksheet,
+      totalCols,
+      lastColLetter,
+      logoId,
+      sheetTitle,
+      sheetSubtitle,
+      metaLeft,
+      metaRight: 'Responsável pela entrega: ____________________________________',
+    });
+
+    // Row 6: Table column headers
+    const headerRow = worksheet.getRow(6);
+    headerRow.height = 26;
+
+    const headers = includeDepartment
+      ? ['Nº', 'NOME DO FUNCIONÁRIO', 'SETOR / DEPARTAMENTO', 'DATA DE RETIRADA', 'ASSINATURA DE QUEM RETIROU']
+      : ['Nº', 'NOME DO FUNCIONÁRIO', 'DATA DE RETIRADA', 'ASSINATURA DE QUEM RETIROU'];
+
+    headers.forEach((text, idx) => {
+      const colNumber = idx + 1;
+      const cell = headerRow.getCell(colNumber);
+      cell.value = text;
+      cell.font = {
+        name: 'Calibri',
+        size: 9.5,
+        bold: true,
+        color: { argb: COLOR_WHITE },
+      };
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: COLOR_NAVY },
+      };
+      cell.alignment = {
+        horizontal: colNumber === 2 || (includeDepartment && colNumber === 3) ? 'left' : 'center',
+        vertical: 'middle',
+        indent: colNumber === 2 || (includeDepartment && colNumber === 3) ? 1 : 0,
+        wrapText: true,
+      };
+      cell.border = {
+        top: { style: 'medium', color: { argb: COLOR_NAVY } },
+        bottom: { style: 'medium', color: { argb: COLOR_NAVY } },
+        left: { style: 'thin', color: { argb: COLOR_BLUE } },
+        right: { style: 'thin', color: { argb: COLOR_BLUE } },
+      };
+    });
+
+    // Data rows (Row 7+)
+    const dataStartRow = 7;
+    const rowBorder: Partial<ExcelJS.Borders> = {
+      top: { style: 'thin', color: { argb: COLOR_BORDER_LIGHT } },
+      bottom: { style: 'thin', color: { argb: COLOR_BORDER_ROW } },
+      left: { style: 'thin', color: { argb: COLOR_BORDER_LIGHT } },
+      right: { style: 'thin', color: { argb: COLOR_BORDER_LIGHT } },
+    };
+
+    associates.forEach((assoc, index) => {
+      const rowNum = dataStartRow + index;
+      const row = worksheet.getRow(rowNum);
+      row.height = 25;
+
+      const isZebra = index % 2 === 1;
+      const rowValues = includeDepartment
+        ? [index + 1, assoc.name || 'Sem nome', this.extractCleanDepartment(assoc.address), '', '']
+        : [index + 1, assoc.name || 'Sem nome', '', ''];
+
+      rowValues.forEach((val, idx) => {
+        const colNumber = idx + 1;
+        const cell = row.getCell(colNumber);
+        cell.value = val;
+
+        if (isZebra) {
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: COLOR_ZEBRA },
+          };
+        }
+
+        cell.border = rowBorder;
+
+        if (colNumber === 1) {
+          cell.font = { name: 'Calibri', size: 9, color: { argb: COLOR_TEXT_SEQ } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        } else if (colNumber === 2) {
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLOR_TEXT_DARK } };
+          cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
+        } else if (includeDepartment && colNumber === 3) {
+          cell.font = { name: 'Calibri', size: 9, color: { argb: COLOR_TEXT_MUTED } };
+          cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
+        } else {
+          cell.font = { name: 'Calibri', size: 9.5, color: { argb: COLOR_TEXT_DARK } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          if ((includeDepartment && colNumber === 4) || (!includeDepartment && colNumber === 3)) {
+            cell.numFmt = 'dd/mm/yyyy';
+          }
+        }
+      });
+    });
+
+    let currentRow = dataStartRow + associates.length;
+
+    // Extra blank rows for manual additions
+    if (extraBlankRows > 0) {
+      const sepRow = worksheet.getRow(currentRow);
+      sepRow.height = 20;
+      worksheet.mergeCells(`A${currentRow}:${lastColLetter}${currentRow}`);
+      const sepCell = sepRow.getCell(1);
+      sepCell.value = 'INCLUSÕES MANUAIS (FUNCIONÁRIOS NÃO LISTADOS ACIMA)';
+      sepCell.font = { name: 'Calibri', size: 8.5, bold: true, color: { argb: COLOR_NAVY } };
+      sepCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+      for (let c = 1; c <= totalCols; c++) {
+        const cell = sepRow.getCell(c);
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: COLOR_SOFT_BLUE },
+        };
+        cell.border = {
+          top: { style: 'thin', color: { argb: COLOR_BLUE } },
+          bottom: { style: 'thin', color: { argb: COLOR_BLUE } },
+          left: c === 1 ? { style: 'thin', color: { argb: COLOR_BORDER_LIGHT } } : undefined,
+          right: c === totalCols ? { style: 'thin', color: { argb: COLOR_BORDER_LIGHT } } : undefined,
+        };
+      }
+      currentRow++;
+
+      for (let i = 0; i < extraBlankRows; i++) {
+        const row = worksheet.getRow(currentRow);
+        row.height = 25;
+        const isZebra = i % 2 === 1;
+
+        for (let c = 1; c <= totalCols; c++) {
+          const cell = row.getCell(c);
+          cell.value = '';
+          cell.border = rowBorder;
+          if (isZebra) {
+            cell.fill = {
+              type: 'pattern',
+              pattern: 'solid',
+              fgColor: { argb: COLOR_ZEBRA },
+            };
+          }
+          if ((includeDepartment && c === 4) || (!includeDepartment && c === 3)) {
+            cell.numFmt = 'dd/mm/yyyy';
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          }
+        }
+        currentRow++;
+      }
+    }
+
+    // Closing summary sign-off row
+    currentRow++;
+    const summaryRow = worksheet.getRow(currentRow);
+    summaryRow.height = 26;
+    worksheet.mergeCells(`A${currentRow}:${lastColLetter}${currentRow}`);
+    const summaryCell = summaryRow.getCell(1);
+    summaryCell.value = `RESUMO DA ENTREGA  •  Total Listado: ${associates.length}  |  Brindes Entregues: ________  |  Pendentes: ________  |  Conferido por: ___________________________`;
+    summaryCell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: COLOR_NAVY } };
+    summaryCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+    for (let c = 1; c <= totalCols; c++) {
+      const cell = summaryRow.getCell(c);
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: COLOR_SOFT_BLUE },
+      };
+      cell.border = {
+        top: { style: 'medium', color: { argb: COLOR_BLUE } },
+        bottom: { style: 'medium', color: { argb: COLOR_BLUE } },
+        left: c === 1 ? { style: 'thin', color: { argb: COLOR_BLUE } } : undefined,
+        right: c === totalCols ? { style: 'thin', color: { argb: COLOR_BLUE } } : undefined,
+      };
+    }
+  }
+
+  private buildSummaryWorksheet(params: {
+    workbook: ExcelJS.Workbook;
+    tabName: string;
+    logoId: number | null;
+    sheetTitle: string;
+    sheetSubtitle: string;
+    groupBy: 'department' | 'initial';
+    groups: Array<{ label: string; tabName: string; count: number }>;
+    totalEmployees: number;
+    nowStr: string;
+    scopeLabel: string;
+  }) {
+    const {
+      workbook,
+      tabName,
+      logoId,
+      sheetTitle,
+      sheetSubtitle,
+      groupBy,
+      groups,
+      totalEmployees,
+      nowStr,
+      scopeLabel,
+    } = params;
+
+    const COLOR_NAVY = 'FF1B4978';
+    const COLOR_BLUE = 'FF2B74B9';
+    const COLOR_SOFT_BLUE = 'FFEFF6FF';
+    const COLOR_ZEBRA = 'FFF8FAFC';
+    const COLOR_BORDER_LIGHT = 'FFCBD5E1';
+    const COLOR_BORDER_ROW = 'FF94A3B8';
+    const COLOR_TEXT_DARK = 'FF0F172A';
+    const COLOR_TEXT_SEQ = 'FF64748B';
+    const COLOR_WHITE = 'FFFFFFFF';
+
+    const worksheet = workbook.addWorksheet(tabName, {
+      views: [{ state: 'frozen', ySplit: 6, showGridLines: true }],
+      pageSetup: {
+        paperSize: 9,
+        orientation: 'portrait',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        horizontalCentered: true,
+        margins: {
+          left: 0.35,
+          right: 0.35,
+          top: 0.4,
+          bottom: 0.55,
+          header: 0.2,
+          footer: 0.25,
+        },
+        printTitlesRow: '6:6',
+      },
+    });
+
+    worksheet.headerFooter.oddFooter = '&LAssociação dos Funcionários — HRSJ&RPágina &P';
+
+    worksheet.columns = [
+      { key: 'seq', width: 7 },
+      { key: 'group', width: 42 },
+      { key: 'count', width: 18 },
+      { key: 'delivered', width: 20 },
+      { key: 'notes', width: 24 },
+    ];
+
+    const groupTypeLabel = groupBy === 'department' ? 'Por Setor' : 'Por Inicial (A–Z)';
+
+    this.createStyledHeaderBlock({
+      worksheet,
+      totalCols: 5,
+      lastColLetter: 'E',
+      logoId,
+      sheetTitle: `${sheetTitle} — RESUMO GERAL`,
+      sheetSubtitle,
+      metaLeft: `Emissão: ${nowStr}  •  Total Geral: ${totalEmployees}  •  ${scopeLabel}`,
+      metaRight: `Divisão em Abas: ${groupTypeLabel} (${groups.length} abas)`,
+    });
+
+    const headerRow = worksheet.getRow(6);
+    headerRow.height = 26;
+    const headers = [
+      'Nº',
+      groupBy === 'department' ? 'SETOR / DEPARTAMENTO (ABA)' : 'INICIAL DO NOME (ABA)',
+      'QTD. FUNCIONÁRIOS',
+      'BRINDES ENTREGUES',
+      'OBSERVAÇÕES / CONFERÊNCIA',
+    ];
+
+    headers.forEach((text, idx) => {
+      const colNumber = idx + 1;
+      const cell = headerRow.getCell(colNumber);
+      cell.value = text;
+      cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: COLOR_WHITE } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_NAVY } };
+      cell.alignment = {
+        horizontal: colNumber === 2 ? 'left' : 'center',
+        vertical: 'middle',
+        indent: colNumber === 2 ? 1 : 0,
+        wrapText: true,
+      };
+      cell.border = {
+        top: { style: 'medium', color: { argb: COLOR_NAVY } },
+        bottom: { style: 'medium', color: { argb: COLOR_NAVY } },
+        left: { style: 'thin', color: { argb: COLOR_BLUE } },
+        right: { style: 'thin', color: { argb: COLOR_BLUE } },
+      };
+    });
+
+    const rowBorder: Partial<ExcelJS.Borders> = {
+      top: { style: 'thin', color: { argb: COLOR_BORDER_LIGHT } },
+      bottom: { style: 'thin', color: { argb: COLOR_BORDER_ROW } },
+      left: { style: 'thin', color: { argb: COLOR_BORDER_LIGHT } },
+      right: { style: 'thin', color: { argb: COLOR_BORDER_LIGHT } },
+    };
+
+    const dataStartRow = 7;
+    groups.forEach((grp, idx) => {
+      const rowNum = dataStartRow + idx;
+      const row = worksheet.getRow(rowNum);
+      row.height = 22;
+      const isZebra = idx % 2 === 1;
+
+      const labelText = groupBy === 'initial' ? `Letra ${grp.label}` : grp.label;
+      const values = [idx + 1, labelText, grp.count, '', ''];
+
+      values.forEach((val, cIdx) => {
+        const colNumber = cIdx + 1;
+        const cell = row.getCell(colNumber);
+        cell.value = val;
+        cell.border = rowBorder;
+        if (isZebra) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_ZEBRA } };
+        }
+        if (colNumber === 1) {
+          cell.font = { name: 'Calibri', size: 9, color: { argb: COLOR_TEXT_SEQ } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        } else if (colNumber === 2) {
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLOR_TEXT_DARK } };
+          cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+        } else if (colNumber === 3) {
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLOR_NAVY } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        } else {
+          cell.font = { name: 'Calibri', size: 9.5, color: { argb: COLOR_TEXT_DARK } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        }
+      });
+    });
+
+    // Total Row
+    const lastDataRow = dataStartRow + groups.length - 1;
+    const totalRowNum = lastDataRow + 1;
+    const totalRow = worksheet.getRow(totalRowNum);
+    totalRow.height = 26;
+
+    worksheet.mergeCells(`A${totalRowNum}:B${totalRowNum}`);
+    const totalLabel = totalRow.getCell(1);
+    totalLabel.value = 'TOTAL GERAL';
+    totalLabel.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLOR_NAVY } };
+    totalLabel.alignment = { horizontal: 'right', vertical: 'middle' };
+
+    const totalCountCell = totalRow.getCell(3);
+    totalCountCell.value = { formula: `SUM(C${dataStartRow}:C${lastDataRow})`, result: totalEmployees };
+    totalCountCell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: COLOR_NAVY } };
+    totalCountCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+    const totalDeliveredCell = totalRow.getCell(4);
+    totalDeliveredCell.value = { formula: `SUM(D${dataStartRow}:D${lastDataRow})`, result: 0 };
+    totalDeliveredCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLOR_NAVY } };
+    totalDeliveredCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+    for (let c = 1; c <= 5; c++) {
+      const cell = totalRow.getCell(c);
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_SOFT_BLUE } };
+      cell.border = {
+        top: { style: 'medium', color: { argb: COLOR_BLUE } },
+        bottom: { style: 'medium', color: { argb: COLOR_BLUE } },
+        left: { style: 'thin', color: { argb: COLOR_BLUE } },
+        right: { style: 'thin', color: { argb: COLOR_BLUE } },
+      };
+    }
+  }
+
+  async generateChristmasGiftSpreadsheet(options: {
+    scope?: 'active' | 'all' | 'filtered';
+    groupBy?: 'none' | 'department' | 'initial';
+    title?: string;
+    subtitle?: string;
+    includeDepartment?: boolean;
+    sortBy?: 'name' | 'department';
+    extraBlankRows?: number;
+    search?: string;
+    active?: boolean;
+    cardRetrieved?: boolean;
+    department?: string;
+    birthDate?: string;
+    admissionDate?: string;
+    letter?: string;
+  }): Promise<Buffer> {
+    const scope = options.scope || 'active';
+    const groupBy: 'none' | 'department' | 'initial' =
+      options.groupBy === 'department' || options.groupBy === 'initial' ? options.groupBy : 'none';
+    const includeDepartment = Boolean(options.includeDepartment);
+    const sortBy = options.sortBy === 'department' ? 'department' : 'name';
+    const extraBlankRows = Math.max(0, Math.min(50, options.extraBlankRows ?? 10));
+
+    const where: any = {
+      deletedAt: null,
+    };
+
+    if (scope === 'active') {
+      where.active = true;
+    } else if (scope === 'filtered') {
+      if (options.search && options.search.trim()) {
+        const searchTerm = options.search.trim();
+        const cleanSearch = this.cleanCpf(searchTerm);
+        const orConditions: any[] = [
+          { name: { startsWith: searchTerm, mode: 'insensitive' } },
+          { name: { contains: ` ${searchTerm}`, mode: 'insensitive' } },
+          { name: { contains: searchTerm, mode: 'insensitive' } },
+          { email: { contains: searchTerm, mode: 'insensitive' } },
+          { cardNumber: { contains: searchTerm, mode: 'insensitive' } },
+        ];
+        if (cleanSearch) {
+          orConditions.push({ cpf: { contains: cleanSearch } });
+        } else {
+          orConditions.push({ cpf: { contains: searchTerm } });
+        }
+        where.OR = orConditions;
+      }
+
+      if (options.letter && options.letter.trim() && options.letter !== 'all') {
+        where.name = { startsWith: options.letter.trim(), mode: 'insensitive' };
+      }
+
+      if (typeof options.active === 'boolean') {
+        where.active = options.active;
+      }
+
+      if (typeof options.cardRetrieved === 'boolean') {
+        where.cardRetrieved = options.cardRetrieved;
+      }
+
+      if (options.department && options.department.trim() && options.department !== 'all') {
+        const targetNorm = normalizeDepartmentName(options.department);
+        where.address = { contains: targetNorm, mode: 'insensitive' };
+      }
+
+      if (options.birthDate && options.birthDate.trim()) {
+        const dateParts = options.birthDate.trim().split('-');
+        if (dateParts.length === 3) {
+          const year = parseInt(dateParts[0], 10);
+          const month = parseInt(dateParts[1], 10) - 1;
+          const day = parseInt(dateParts[2], 10);
+          const start = new Date(Date.UTC(year, month, day - 1, 12, 0, 0, 0));
+          const end = new Date(Date.UTC(year, month, day + 1, 12, 0, 0, 999));
+          where.birthDate = { gte: start, lte: end };
+        }
+      }
+
+      if (options.admissionDate && options.admissionDate.trim()) {
+        const dateParts = options.admissionDate.trim().split('-');
+        if (dateParts.length === 3) {
+          const year = parseInt(dateParts[0], 10);
+          const month = parseInt(dateParts[1], 10) - 1;
+          const day = parseInt(dateParts[2], 10);
+          const start = new Date(Date.UTC(year, month, day - 1, 12, 0, 0, 0));
+          const end = new Date(Date.UTC(year, month, day + 1, 12, 0, 0, 999));
+          where.admissionDate = { gte: start, lte: end };
+        }
+      }
+    }
+
+    if (scope !== 'filtered' && options.department && options.department.trim() && options.department !== 'all') {
+      const targetNorm = normalizeDepartmentName(options.department);
+      where.address = { contains: targetNorm, mode: 'insensitive' };
+    }
+
+    const rawAssociates = await this.prisma.associate.findMany({
+      where,
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        active: true,
+      },
+    });
+
+    const associates = [...rawAssociates];
+    if (sortBy === 'department' && groupBy === 'none') {
+      associates.sort((a, b) => {
+        const deptA = this.extractCleanDepartment(a.address);
+        const deptB = this.extractCleanDepartment(b.address);
+        const deptCmp = deptA.localeCompare(deptB, 'pt-BR', { sensitivity: 'base' });
+        if (deptCmp !== 0) return deptCmp;
+        return (a.name || '').localeCompare(b.name || '', 'pt-BR', { sensitivity: 'base' });
+      });
+    } else {
+      associates.sort((a, b) =>
+        (a.name || '').localeCompare(b.name || '', 'pt-BR', { sensitivity: 'base' }),
+      );
+    }
+
+    const currentYear = new Date().getFullYear();
+    const sheetTitle =
+      (options.title && options.title.trim()) || `CONTROLE DE RETIRADA — BRINDE DE NATAL ${currentYear}`;
+    const sheetSubtitle =
+      (options.subtitle && options.subtitle.trim()) ||
+      'Associação dos Funcionários do Hospital Regional de São Jerônimo';
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Central da Associação — HRSJ';
+    workbook.created = new Date();
+    workbook.modified = new Date();
+
+    // Register hospital logo ONCE in workbook and reuse across all tabs
+    const logoPath = this.resolveHospitalLogoPath();
+    const logoId = logoPath
+      ? workbook.addImage({
+          filename: logoPath,
+          extension: 'jpeg',
+        })
+      : null;
+
+    const nowStr = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    const scopeLabel =
+      scope === 'active'
+        ? 'Funcionários ativos'
+        : scope === 'all'
+        ? 'Todos os cadastrados'
+        : 'Lista filtrada';
+    const usedTabNames = new Set<string>();
+
+    if (groupBy === 'none' || associates.length === 0) {
+      const deptMeta =
+        options.department && options.department !== 'all' ? ` • Setor: ${options.department}` : '';
+      const tabName = this.sanitizeWorksheetName(`Brinde de Natal ${currentYear}`, usedTabNames);
+
+      this.buildAssociateListWorksheet({
+        workbook,
+        tabName,
+        logoId,
+        sheetTitle,
+        sheetSubtitle,
+        associates,
+        includeDepartment,
+        extraBlankRows,
+        metaLeft: `Emissão: ${nowStr}  •  Total na lista: ${associates.length}  •  ${scopeLabel}${deptMeta}`,
+        footerLeft: 'Associação dos Funcionários — HRSJ',
+      });
+    } else {
+      const groupMap = new Map<
+        string,
+        Array<{ id: string; name: string; address: string | null; active: boolean }>
+      >();
+
+      for (const assoc of associates) {
+        const key =
+          groupBy === 'department'
+            ? this.extractCleanDepartment(assoc.address)
+            : this.extractInitialLetter(assoc.name);
+        if (!groupMap.has(key)) {
+          groupMap.set(key, []);
+        }
+        groupMap.get(key)!.push(assoc);
+      }
+
+      const sortedKeys = Array.from(groupMap.keys()).sort((a, b) => {
+        if (groupBy === 'initial') {
+          if (a === 'Outros') return 1;
+          if (b === 'Outros') return -1;
+        }
+        return a.localeCompare(b, 'pt-BR', { sensitivity: 'base' });
+      });
+
+      // Reserve summary tab name first so it comes at the beginning of the workbook
+      const summaryTabName = this.sanitizeWorksheetName('Resumo Geral', usedTabNames);
+      const preparedGroups = sortedKeys.map((key) => {
+        const items = groupMap.get(key)!;
+        items.sort((a, b) =>
+          (a.name || '').localeCompare(b.name || '', 'pt-BR', { sensitivity: 'base' }),
+        );
+        const tabName = this.sanitizeWorksheetName(key, usedTabNames);
+        return { label: key, tabName, items };
+      });
+
+      this.buildSummaryWorksheet({
+        workbook,
+        tabName: summaryTabName,
+        logoId,
+        sheetTitle,
+        sheetSubtitle,
+        groupBy,
+        groups: preparedGroups.map((g) => ({
+          label: g.label,
+          tabName: g.tabName,
+          count: g.items.length,
+        })),
+        totalEmployees: associates.length,
+        nowStr,
+        scopeLabel,
+      });
+
+      for (const grp of preparedGroups) {
+        const contextText =
+          groupBy === 'department' ? `Setor: ${grp.label}` : `Inicial: Letra ${grp.label}`;
+        this.buildAssociateListWorksheet({
+          workbook,
+          tabName: grp.tabName,
+          logoId,
+          sheetTitle,
+          sheetSubtitle,
+          associates: grp.items,
+          // When split by department, the sector is already the tab & header; still allow if user explicitly checked it
+          includeDepartment: groupBy === 'department' ? false : includeDepartment,
+          extraBlankRows,
+          metaLeft: `Emissão: ${nowStr}  •  ${contextText}  •  Total nesta aba: ${grp.items.length}`,
+          footerLeft: `HRSJ • ${contextText}`,
+        });
+      }
+    }
+
+    const arrayBuffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(arrayBuffer);
   }
 }

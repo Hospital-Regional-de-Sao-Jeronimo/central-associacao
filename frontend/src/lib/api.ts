@@ -261,6 +261,72 @@ export const api = {
     const qs = query.toString() ? `?${query.toString()}` : '';
     return `${API_BASE_URL}/associates/export/pdf${qs}`;
   },
+
+  // Christmas Gift Control Spreadsheet Export (.xlsx - ADMIN only)
+  downloadGiftSpreadsheet: async (params?: {
+    scope?: 'active' | 'all' | 'filtered';
+    groupBy?: 'none' | 'department' | 'initial';
+    title?: string;
+    subtitle?: string;
+    includeDepartment?: boolean;
+    sortBy?: 'name' | 'department';
+    extraBlankRows?: number;
+    search?: string;
+    active?: boolean;
+    cardRetrieved?: boolean;
+    department?: string;
+    birthDate?: string;
+    admissionDate?: string;
+    letter?: string;
+  }): Promise<{ blob: Blob; filename: string }> => {
+    const query = new URLSearchParams();
+    if (params?.scope) query.append('scope', params.scope);
+    if (params?.groupBy) query.append('groupBy', params.groupBy);
+    if (params?.title && params.title.trim()) query.append('title', params.title.trim());
+    if (params?.subtitle && params.subtitle.trim()) query.append('subtitle', params.subtitle.trim());
+    if (params?.includeDepartment !== undefined) {
+      query.append('includeDepartment', String(params.includeDepartment));
+    }
+    if (params?.sortBy) query.append('sortBy', params.sortBy);
+    if (params?.extraBlankRows !== undefined) {
+      query.append('extraBlankRows', String(params.extraBlankRows));
+    }
+    if (params?.search && params.search.trim()) query.append('search', params.search.trim());
+    if (params?.active !== undefined) query.append('active', String(params.active));
+    if (params?.cardRetrieved !== undefined) query.append('cardRetrieved', String(params.cardRetrieved));
+    if (params?.department && params.department !== 'all') query.append('department', params.department);
+    if (params?.birthDate) query.append('birthDate', params.birthDate);
+    if (params?.admissionDate) query.append('admissionDate', params.admissionDate);
+    if (params?.letter && params.letter !== 'all') query.append('letter', params.letter);
+
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    const token = localStorage.getItem('hrsj_token');
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/associates/export/gift-xlsx${qs}`, {
+      method: 'GET',
+      headers,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ message: 'Erro ao exportar planilha.' }));
+      const message = Array.isArray(errorData.message)
+        ? errorData.message.join(', ')
+        : errorData.message || 'Erro ao exportar planilha.';
+      throw new Error(message);
+    }
+
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const filenameMatch = disposition.match(/filename="([^"]+)"/i);
+    const filename =
+      filenameMatch?.[1] || `controle_brinde_natal_hrsj_${new Date().getFullYear()}.xlsx`;
+
+    const blob = await response.blob();
+    return { blob, filename };
+  },
 };
 
 

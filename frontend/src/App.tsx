@@ -111,7 +111,7 @@ export function App() {
           user.role === 'PARTNER' ? (
             <PartnerAssociatesPage user={user} />
           ) : (
-            <AssociatesPage />
+            <AssociatesPage isAdmin={isAdmin} />
           )
         )}
       </main>

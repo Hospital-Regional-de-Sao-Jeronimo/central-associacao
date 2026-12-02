@@ -16,6 +16,15 @@ html, body, #root {
   width: 100%;
 }
 
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 @media print {
   @page {
     size: A4 portrait;
