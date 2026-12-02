@@ -1086,23 +1086,27 @@ export class AssociatesService implements OnModuleInit {
     const safeLeft = footerLeft.slice(0, 42).replace(/&/g, '&&');
     worksheet.headerFooter.oddFooter = `&L${safeLeft}&RPágina &P`;
 
-    const totalCols = includeDepartment ? 5 : 4;
-    const lastColLetter = includeDepartment ? 'E' : 'D';
+    const totalCols = includeDepartment ? 6 : 5;
+    const lastColLetter = includeDepartment ? 'F' : 'E';
+    const dateColIndex = includeDepartment ? 4 : 3;
+    const recipientNameColIndex = includeDepartment ? 5 : 4;
 
     if (includeDepartment) {
       worksheet.columns = [
-        { key: 'seq', width: 6.5 },
-        { key: 'name', width: 35 },
-        { key: 'department', width: 22 },
-        { key: 'date', width: 17 },
-        { key: 'signature', width: 32 },
+        { key: 'seq', width: 5.5 },
+        { key: 'name', width: 30 },
+        { key: 'department', width: 18 },
+        { key: 'date', width: 14 },
+        { key: 'recipientName', width: 29 },
+        { key: 'signature', width: 26 },
       ];
     } else {
       worksheet.columns = [
-        { key: 'seq', width: 6.5 },
-        { key: 'name', width: 44 },
-        { key: 'date', width: 20 },
-        { key: 'signature', width: 38 },
+        { key: 'seq', width: 6 },
+        { key: 'name', width: 34 },
+        { key: 'date', width: 15 },
+        { key: 'recipientName', width: 32 },
+        { key: 'signature', width: 28 },
       ];
     }
 
@@ -1119,11 +1123,24 @@ export class AssociatesService implements OnModuleInit {
 
     // Row 6: Table column headers
     const headerRow = worksheet.getRow(6);
-    headerRow.height = 26;
+    headerRow.height = 28;
 
     const headers = includeDepartment
-      ? ['Nº', 'NOME DO FUNCIONÁRIO', 'SETOR / DEPARTAMENTO', 'DATA DE RETIRADA', 'ASSINATURA DE QUEM RETIROU']
-      : ['Nº', 'NOME DO FUNCIONÁRIO', 'DATA DE RETIRADA', 'ASSINATURA DE QUEM RETIROU'];
+      ? [
+          'Nº',
+          'NOME DO FUNCIONÁRIO',
+          'SETOR / DEPARTAMENTO',
+          'DATA DE RETIRADA',
+          'NOME COMPLETO DE QUEM RETIROU',
+          'ASSINATURA DE QUEM RETIROU',
+        ]
+      : [
+          'Nº',
+          'NOME DO FUNCIONÁRIO',
+          'DATA DE RETIRADA',
+          'NOME COMPLETO DE QUEM RETIROU',
+          'ASSINATURA DE QUEM RETIROU',
+        ];
 
     headers.forEach((text, idx) => {
       const colNumber = idx + 1;
@@ -1131,7 +1148,7 @@ export class AssociatesService implements OnModuleInit {
       cell.value = text;
       cell.font = {
         name: 'Calibri',
-        size: 9.5,
+        size: 9,
         bold: true,
         color: { argb: COLOR_WHITE },
       };
@@ -1170,8 +1187,8 @@ export class AssociatesService implements OnModuleInit {
 
       const isZebra = index % 2 === 1;
       const rowValues = includeDepartment
-        ? [index + 1, assoc.name || 'Sem nome', this.extractCleanDepartment(assoc.address), '', '']
-        : [index + 1, assoc.name || 'Sem nome', '', ''];
+        ? [index + 1, assoc.name || 'Sem nome', this.extractCleanDepartment(assoc.address), '', '', '']
+        : [index + 1, assoc.name || 'Sem nome', '', '', ''];
 
       rowValues.forEach((val, idx) => {
         const colNumber = idx + 1;
@@ -1197,12 +1214,16 @@ export class AssociatesService implements OnModuleInit {
         } else if (includeDepartment && colNumber === 3) {
           cell.font = { name: 'Calibri', size: 9, color: { argb: COLOR_TEXT_MUTED } };
           cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
+        } else if (colNumber === dateColIndex) {
+          cell.font = { name: 'Calibri', size: 9.5, color: { argb: COLOR_TEXT_DARK } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          cell.numFmt = 'dd/mm/yyyy';
+        } else if (colNumber === recipientNameColIndex) {
+          cell.font = { name: 'Calibri', size: 9.5, color: { argb: COLOR_TEXT_DARK } };
+          cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
         } else {
           cell.font = { name: 'Calibri', size: 9.5, color: { argb: COLOR_TEXT_DARK } };
           cell.alignment = { horizontal: 'center', vertical: 'middle' };
-          if ((includeDepartment && colNumber === 4) || (!includeDepartment && colNumber === 3)) {
-            cell.numFmt = 'dd/mm/yyyy';
-          }
         }
       });
     });
@@ -1250,9 +1271,11 @@ export class AssociatesService implements OnModuleInit {
               fgColor: { argb: COLOR_ZEBRA },
             };
           }
-          if ((includeDepartment && c === 4) || (!includeDepartment && c === 3)) {
+          if (c === dateColIndex) {
             cell.numFmt = 'dd/mm/yyyy';
             cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          } else if (c === recipientNameColIndex) {
+            cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
           }
         }
         currentRow++;

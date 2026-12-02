@@ -259,37 +259,39 @@ export const GiftSpreadsheetModal: React.FC<GiftSpreadsheetModalProps> = ({
           <div
             className={`grid ${
               showDeptColInPreview
-                ? 'grid-cols-[32px_1.5fr_1fr_0.9fr_1.4fr]'
-                : 'grid-cols-[32px_1.8fr_1fr_1.6fr]'
-            } bg-[#1B4978] text-white text-[8.5px] font-bold uppercase tracking-wide`}
+                ? 'grid-cols-[26px_1.3fr_0.9fr_0.8fr_1.2fr_1.1fr]'
+                : 'grid-cols-[28px_1.5fr_0.85fr_1.35fr_1.2fr]'
+            } bg-[#1B4978] text-white text-[8px] font-bold uppercase tracking-wide`}
           >
-            <div className="px-2 py-1.5 text-center border-r border-[#2B74B9]">Nº</div>
+            <div className="px-1.5 py-1.5 text-center border-r border-[#2B74B9]">Nº</div>
             <div className="px-2 py-1.5 border-r border-[#2B74B9]">Nome do Funcionário</div>
             {showDeptColInPreview && (
-              <div className="px-2 py-1.5 border-r border-[#2B74B9]">Setor</div>
+              <div className="px-1.5 py-1.5 border-r border-[#2B74B9]">Setor</div>
             )}
-            <div className="px-2 py-1.5 text-center border-r border-[#2B74B9]">Data de Retirada</div>
-            <div className="px-2 py-1.5 text-center">Assinatura de Quem Retirou</div>
+            <div className="px-1.5 py-1.5 text-center border-r border-[#2B74B9]">Data Retirada</div>
+            <div className="px-1.5 py-1.5 text-center border-r border-[#2B74B9]">Nome Completo (Quem Retirou)</div>
+            <div className="px-1.5 py-1.5 text-center">Assinatura</div>
           </div>
 
           <div
             className={`grid ${
               showDeptColInPreview
-                ? 'grid-cols-[32px_1.5fr_1fr_0.9fr_1.4fr]'
-                : 'grid-cols-[32px_1.8fr_1fr_1.6fr]'
+                ? 'grid-cols-[26px_1.3fr_0.9fr_0.8fr_1.2fr_1.1fr]'
+                : 'grid-cols-[28px_1.5fr_0.85fr_1.35fr_1.2fr]'
             } text-[9px] text-slate-700 bg-white border-b border-slate-200`}
           >
-            <div className="px-2 py-2 text-center text-slate-400 border-r border-slate-200">1</div>
+            <div className="px-1.5 py-2 text-center text-slate-400 border-r border-slate-200">1</div>
             <div className="px-2 py-2 font-bold text-slate-900 border-r border-slate-200 truncate">
               Adriana da Rosa
             </div>
             {showDeptColInPreview && (
-              <div className="px-2 py-2 text-slate-500 border-r border-slate-200 truncate">
+              <div className="px-1.5 py-2 text-slate-500 border-r border-slate-200 truncate">
                 Higienização
               </div>
             )}
-            <div className="px-2 py-2 border-r border-slate-200" />
-            <div className="px-2 py-2" />
+            <div className="px-1.5 py-2 border-r border-slate-200" />
+            <div className="px-1.5 py-2 border-r border-slate-200" />
+            <div className="px-1.5 py-2" />
           </div>
 
           {/* Mini Spreadsheet Tabs Bar Preview */}
