@@ -1,4 +1,4 @@
-import { IsBoolean, IsDateString, IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsDateString, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateAssociateDto {
   @IsNotEmpty({ message: 'O nome é obrigatório.' })
@@ -44,6 +44,15 @@ export class CreateAssociateDto {
   @IsOptional()
   @IsDateString()
   cardRetrievedAt?: string;
+
+  @IsOptional()
+  @IsString({ message: 'As observações devem ser um texto válido.' })
+  @MaxLength(300, { message: 'As observações devem ter no máximo 300 caracteres.' })
+  observations?: string | null;
+
+  @IsOptional()
+  @IsBoolean({ message: 'O campo de brinde recebido deve ser booleano.' })
+  giftReceived?: boolean;
 
   @IsOptional()
   @IsBoolean()

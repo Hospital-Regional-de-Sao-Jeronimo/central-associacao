@@ -17,6 +17,7 @@ import { Response } from 'express';
 import { AssociatesService } from './associates.service';
 import { CreateAssociateDto } from './dto/create-associate.dto';
 import { UpdateAssociateDto } from './dto/update-associate.dto';
+import { ToggleGiftDto } from './dto/toggle-gift.dto';
 
 @Controller('associates')
 export class AssociatesController {
@@ -98,6 +99,7 @@ export class AssociatesController {
     @Query('search') search?: string,
     @Query('active') active?: string,
     @Query('cardRetrieved') cardRetrieved?: string,
+    @Query('giftReceived') giftReceived?: string,
     @Query('department') department?: string,
     @Query('birthDate') birthDate?: string,
     @Query('admissionDate') admissionDate?: string,
@@ -115,6 +117,8 @@ export class AssociatesController {
     const activeBool = active !== undefined && active !== '' ? active === 'true' : undefined;
     const cardRetrievedBool =
       cardRetrieved !== undefined && cardRetrieved !== '' ? cardRetrieved === 'true' : undefined;
+    const giftReceivedBool =
+      giftReceived !== undefined && giftReceived !== '' ? giftReceived === 'true' : undefined;
     const extraRowsNum = extraBlankRows !== undefined && extraBlankRows !== '' ? parseInt(extraBlankRows, 10) : 10;
     const resolvedGroupBy: 'none' | 'department' | 'initial' =
       groupBy === 'department' || groupBy === 'initial' ? groupBy : 'none';
@@ -130,6 +134,7 @@ export class AssociatesController {
       search,
       active: activeBool,
       cardRetrieved: cardRetrievedBool,
+      giftReceived: giftReceivedBool,
       department,
       birthDate,
       admissionDate,
@@ -162,6 +167,7 @@ export class AssociatesController {
     @Query('search') search?: string,
     @Query('active') active?: string,
     @Query('cardRetrieved') cardRetrieved?: string,
+    @Query('giftReceived') giftReceived?: string,
     @Query('department') department?: string,
     @Query('birthDate') birthDate?: string,
     @Query('admissionDate') admissionDate?: string,
@@ -171,6 +177,7 @@ export class AssociatesController {
   ) {
     const activeBool = active !== undefined && active !== '' ? active === 'true' : undefined;
     const cardRetrievedBool = cardRetrieved !== undefined && cardRetrieved !== '' ? cardRetrieved === 'true' : undefined;
+    const giftReceivedBool = giftReceived !== undefined && giftReceived !== '' ? giftReceived === 'true' : undefined;
     const pageNum = page ? parseInt(page, 10) : 1;
     const limitNum = limit ? parseInt(limit, 10) : 10;
 
@@ -178,6 +185,7 @@ export class AssociatesController {
       search,
       activeBool,
       cardRetrievedBool,
+      giftReceivedBool,
       department,
       birthDate,
       admissionDate,
@@ -203,6 +211,14 @@ export class AssociatesController {
     @Body('cardRetrieved') cardRetrieved?: boolean,
   ) {
     return this.associatesService.toggleCardRetrieved(id, cardRetrieved);
+  }
+
+  @Patch(':id/toggle-gift')
+  toggleGiftReceived(
+    @Param('id') id: string,
+    @Body() toggleGiftDto: ToggleGiftDto,
+  ) {
+    return this.associatesService.toggleGiftReceived(id, toggleGiftDto.giftReceived);
   }
 
   @Delete(':id')

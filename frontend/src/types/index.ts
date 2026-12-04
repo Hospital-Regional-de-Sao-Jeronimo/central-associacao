@@ -11,6 +11,8 @@ export interface Associate {
   cardNumber?: string | null;
   cardRetrieved: boolean;
   cardRetrievedAt?: string | null;
+  observations?: string | null;
+  giftReceived: boolean;
   active: boolean;
   createdAt: string;
   updatedAt: string;

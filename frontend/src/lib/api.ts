@@ -75,6 +75,7 @@ export const api = {
     search?: string;
     active?: boolean;
     cardRetrieved?: boolean;
+    giftReceived?: boolean;
     department?: string;
     birthDate?: string;
     admissionDate?: string;
@@ -86,6 +87,7 @@ export const api = {
     if (params?.search) query.append('search', params.search);
     if (params?.active !== undefined) query.append('active', String(params.active));
     if (params?.cardRetrieved !== undefined) query.append('cardRetrieved', String(params.cardRetrieved));
+    if (params?.giftReceived !== undefined) query.append('giftReceived', String(params.giftReceived));
     if (params?.department && params.department !== 'all') query.append('department', params.department);
     if (params?.birthDate) query.append('birthDate', params.birthDate);
     if (params?.admissionDate) query.append('admissionDate', params.admissionDate);
@@ -149,6 +151,13 @@ export const api = {
     return fetchJson<Associate>(`${API_BASE_URL}/associates/${id}/toggle-card`, {
       method: 'PATCH',
       body: JSON.stringify({ cardRetrieved }),
+    });
+  },
+
+  toggleGiftReceived: (id: string, giftReceived?: boolean) => {
+    return fetchJson<Associate>(`${API_BASE_URL}/associates/${id}/toggle-gift`, {
+      method: 'PATCH',
+      body: JSON.stringify({ giftReceived }),
     });
   },
 
@@ -274,6 +283,7 @@ export const api = {
     search?: string;
     active?: boolean;
     cardRetrieved?: boolean;
+    giftReceived?: boolean;
     department?: string;
     birthDate?: string;
     admissionDate?: string;
@@ -294,6 +304,7 @@ export const api = {
     if (params?.search && params.search.trim()) query.append('search', params.search.trim());
     if (params?.active !== undefined) query.append('active', String(params.active));
     if (params?.cardRetrieved !== undefined) query.append('cardRetrieved', String(params.cardRetrieved));
+    if (params?.giftReceived !== undefined) query.append('giftReceived', String(params.giftReceived));
     if (params?.department && params.department !== 'all') query.append('department', params.department);
     if (params?.birthDate) query.append('birthDate', params.birthDate);
     if (params?.admissionDate) query.append('admissionDate', params.admissionDate);

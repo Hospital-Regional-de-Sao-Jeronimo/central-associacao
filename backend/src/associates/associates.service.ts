@@ -44,10 +44,18 @@ export class AssociatesService implements OnModuleInit {
     return cpf.replace(/\D/g, '');
   }
 
+  private normalizeObservations(observations?: string | null): string | null {
+    if (!observations) return null;
+    const trimmed = observations.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+
   async create(createDto: CreateAssociateDto) {
     const cleanedCpf = createDto.cpf && createDto.cpf.trim() ? this.cleanCpf(createDto.cpf) : null;
     const emailClean = createDto.email && createDto.email.trim() ? createDto.email.toLowerCase().trim() : null;
     const cardNumber = createDto.cardNumber?.trim() || null;
+    const observations = this.normalizeObservations(createDto.observations);
+    const giftReceived = createDto.giftReceived ?? false;
 
     let cardRetrievedAt: Date | null = null;
     if (createDto.cardRetrieved) {
@@ -83,6 +91,8 @@ export class AssociatesService implements OnModuleInit {
               cardNumber,
               cardRetrieved: createDto.cardRetrieved ?? false,
               cardRetrievedAt,
+              observations,
+              giftReceived,
               active: createDto.active ?? true,
               deletedAt: null,
             },
@@ -112,6 +122,8 @@ export class AssociatesService implements OnModuleInit {
               cardNumber,
               cardRetrieved: createDto.cardRetrieved ?? false,
               cardRetrievedAt,
+              observations,
+              giftReceived,
               active: createDto.active ?? true,
               deletedAt: null,
             },
@@ -143,6 +155,8 @@ export class AssociatesService implements OnModuleInit {
         cardNumber,
         cardRetrieved: createDto.cardRetrieved ?? false,
         cardRetrievedAt,
+        observations,
+        giftReceived,
         active: createDto.active ?? true,
       },
     });
@@ -152,6 +166,7 @@ export class AssociatesService implements OnModuleInit {
     search?: string,
     active?: boolean,
     cardRetrieved?: boolean,
+    giftReceived?: boolean,
     department?: string,
     birthDate?: string,
     admissionDate?: string,
@@ -182,6 +197,7 @@ export class AssociatesService implements OnModuleInit {
           { name: { contains: searchTerm, mode: 'insensitive' } },
           { email: { contains: searchTerm, mode: 'insensitive' } },
           { cardNumber: { contains: searchTerm, mode: 'insensitive' } },
+          { observations: { contains: searchTerm, mode: 'insensitive' } },
         ];
 
         if (cleanSearch) {
@@ -204,6 +220,10 @@ export class AssociatesService implements OnModuleInit {
 
     if (typeof cardRetrieved === 'boolean') {
       where.cardRetrieved = cardRetrieved;
+    }
+
+    if (typeof giftReceived === 'boolean') {
+      where.giftReceived = giftReceived;
     }
 
     if (department && department.trim() && department !== 'all') {
@@ -473,6 +493,14 @@ export class AssociatesService implements OnModuleInit {
       }
     }
 
+    if (updateDto.observations !== undefined) {
+      data.observations = this.normalizeObservations(updateDto.observations);
+    }
+
+    if (updateDto.giftReceived !== undefined) {
+      data.giftReceived = Boolean(updateDto.giftReceived);
+    }
+
     return this.prisma.associate.update({
       where: { id },
       data,
@@ -488,6 +516,18 @@ export class AssociatesService implements OnModuleInit {
       data: {
         cardRetrieved: nextState,
         cardRetrievedAt: nextState ? new Date() : null,
+      },
+    });
+  }
+
+  async toggleGiftReceived(id: string, giftReceived?: boolean) {
+    const associate = await this.findOne(id);
+    const nextState = giftReceived !== undefined ? giftReceived : !associate.giftReceived;
+
+    return this.prisma.associate.update({
+      where: { id },
+      data: {
+        giftReceived: nextState,
       },
     });
   }
@@ -590,6 +630,7 @@ export class AssociatesService implements OnModuleInit {
               associationDate: today,
               active: true,
               cardRetrieved: false,
+              giftReceived: false,
             },
           });
           imported++;
@@ -1503,6 +1544,7 @@ export class AssociatesService implements OnModuleInit {
     search?: string;
     active?: boolean;
     cardRetrieved?: boolean;
+    giftReceived?: boolean;
     department?: string;
     birthDate?: string;
     admissionDate?: string;
@@ -1531,6 +1573,7 @@ export class AssociatesService implements OnModuleInit {
           { name: { contains: searchTerm, mode: 'insensitive' } },
           { email: { contains: searchTerm, mode: 'insensitive' } },
           { cardNumber: { contains: searchTerm, mode: 'insensitive' } },
+          { observations: { contains: searchTerm, mode: 'insensitive' } },
         ];
         if (cleanSearch) {
           orConditions.push({ cpf: { contains: cleanSearch } });
@@ -1550,6 +1593,10 @@ export class AssociatesService implements OnModuleInit {
 
       if (typeof options.cardRetrieved === 'boolean') {
         where.cardRetrieved = options.cardRetrieved;
+      }
+
+      if (typeof options.giftReceived === 'boolean') {
+        where.giftReceived = options.giftReceived;
       }
 
       if (options.department && options.department.trim() && options.department !== 'all') {

@@ -117,6 +117,7 @@ export const LdapSearchModal: React.FC<LdapSearchModalProps> = ({
         cardNumber: confirmForm.cardNumber || undefined,
         active: true,
         cardRetrieved: false,
+        giftReceived: false,
       });
 
       setSuccessMsg(`Usuário "${confirmForm.name}" foi cadastrado com sucesso no Quadro de Associados!`);

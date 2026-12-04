@@ -1,7 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { X, UserCheck, AlertCircle, CreditCard, Mail, Phone, MapPin, User } from 'lucide-react';
+import React, { useState, useEffect, useId, useRef } from 'react';
+import {
+  X,
+  UserCheck,
+  AlertCircle,
+  CreditCard,
+  Mail,
+  Phone,
+  MapPin,
+  User,
+  Gift,
+  MessageSquareText,
+} from 'lucide-react';
 
 import type { Associate } from '../types';
+
+const MAX_OBSERVATIONS_LENGTH = 300;
 
 interface AssociateModalProps {
   isOpen: boolean;
@@ -16,6 +29,13 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
   onSave,
   associateToEdit,
 }) => {
+  const observationsId = useId();
+  const observationsHelpId = useId();
+  const cardRetrievedId = useId();
+  const giftReceivedId = useId();
+  const activeId = useId();
+  const observationsRef = useRef<HTMLTextAreaElement>(null);
+
   const [formData, setFormData] = useState({
     name: '',
     cpf: '',
@@ -27,6 +47,8 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
     associationDate: '',
     cardNumber: '',
     cardRetrieved: false,
+    observations: '',
+    giftReceived: false,
     active: true,
   });
 
@@ -46,6 +68,8 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
         associationDate: associateToEdit.associationDate ? associateToEdit.associationDate.substring(0, 10) : '',
         cardNumber: associateToEdit.cardNumber || '',
         cardRetrieved: Boolean(associateToEdit.cardRetrieved),
+        observations: associateToEdit.observations || '',
+        giftReceived: Boolean(associateToEdit.giftReceived),
         active: Boolean(associateToEdit.active),
       });
     } else {
@@ -61,6 +85,8 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
         associationDate: today,
         cardNumber: '',
         cardRetrieved: false,
+        observations: '',
+        giftReceived: false,
         active: true,
       });
     }
@@ -69,9 +95,19 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
 
   if (!isOpen) return null;
 
+  const observationsLength = formData.observations.length;
+  const isObservationsTooLong = observationsLength > MAX_OBSERVATIONS_LENGTH;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (isObservationsTooLong) {
+      setError(`As observações devem ter no máximo ${MAX_OBSERVATIONS_LENGTH} caracteres.`);
+      observationsRef.current?.focus();
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -272,27 +308,99 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
 
               {/* Toggles */}
               <div className="flex flex-col justify-center space-y-2.5 pt-1">
-                <label className="flex items-center space-x-2.5 cursor-pointer text-slate-700 dark:text-slate-300 font-semibold select-none">
+                <label
+                  htmlFor={cardRetrievedId}
+                  className="flex items-center space-x-2.5 cursor-pointer text-slate-700 dark:text-slate-300 font-semibold select-none"
+                >
                   <input
+                    id={cardRetrievedId}
+                    name="cardRetrieved"
                     type="checkbox"
                     checked={formData.cardRetrieved}
                     onChange={(e) => setFormData({ ...formData, cardRetrieved: e.target.checked })}
-                    className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-700 cursor-pointer"
+                    className="w-4 h-4 rounded accent-emerald-600 text-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 border-slate-300 dark:border-slate-700 cursor-pointer"
                   />
                   <span>Já retirou a carteirinha física</span>
                 </label>
 
-                <label className="flex items-center space-x-2.5 cursor-pointer text-slate-700 dark:text-slate-300 font-semibold select-none">
+                <label
+                  htmlFor={giftReceivedId}
+                  className="flex items-center space-x-2.5 cursor-pointer text-slate-700 dark:text-slate-300 font-semibold select-none"
+                >
                   <input
+                    id={giftReceivedId}
+                    name="giftReceived"
+                    type="checkbox"
+                    checked={formData.giftReceived}
+                    onChange={(e) => setFormData({ ...formData, giftReceived: e.target.checked })}
+                    className="w-4 h-4 rounded accent-emerald-600 text-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 border-slate-300 dark:border-slate-700 cursor-pointer"
+                  />
+                  <span className="inline-flex items-center space-x-1.5">
+                    <Gift className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" aria-hidden="true" />
+                    <span>Já recebeu o brinde do ano</span>
+                  </span>
+                </label>
+
+                <label
+                  htmlFor={activeId}
+                  className="flex items-center space-x-2.5 cursor-pointer text-slate-700 dark:text-slate-300 font-semibold select-none"
+                >
+                  <input
+                    id={activeId}
+                    name="active"
                     type="checkbox"
                     checked={formData.active}
                     onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
-                    className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-700 cursor-pointer"
+                    className="w-4 h-4 rounded accent-emerald-600 text-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 border-slate-300 dark:border-slate-700 cursor-pointer"
                   />
                   <span>Manter cadastro ativo</span>
                 </label>
               </div>
             </div>
+          </div>
+
+          {/* Seção 3: Observações */}
+          <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor={observationsId}
+                className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center space-x-1.5"
+              >
+                <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Observações</span>
+              </label>
+              <span
+                id={observationsHelpId}
+                className={`text-[11px] font-bold tabular-nums ${
+                  isObservationsTooLong
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : observationsLength >= 270
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-slate-400 dark:text-slate-500'
+                }`}
+              >
+                {observationsLength}/{MAX_OBSERVATIONS_LENGTH} caracteres
+              </span>
+            </div>
+
+            <textarea
+              ref={observationsRef}
+              id={observationsId}
+              name="observations"
+              rows={3}
+              maxLength={MAX_OBSERVATIONS_LENGTH}
+              value={formData.observations}
+              aria-describedby={observationsHelpId}
+              aria-invalid={isObservationsTooLong}
+              onChange={(e) => {
+                setFormData({ ...formData, observations: e.target.value });
+                if (error && e.target.value.length <= MAX_OBSERVATIONS_LENGTH) {
+                  setError(null);
+                }
+              }}
+              className="w-full min-h-[5.25rem] max-h-[12rem] [field-sizing:content] resize-y px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none text-slate-900 dark:text-white transition font-medium leading-relaxed"
+              placeholder="Informações adicionais sobre o associado, entrega do brinde, pendências, etc. (máx. 300 caracteres)"
+            />
           </div>
 
           {/* Footer Actions */}

@@ -17,6 +17,8 @@ import {
   FileDown,
   FileSpreadsheet,
   Cross,
+  Gift,
+  MessageSquareText,
 } from 'lucide-react';
 
 import type { Associate } from '../types';
@@ -36,6 +38,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [cardFilter, setCardFilter] = useState<'all' | 'retrieved' | 'pending'>('all');
+  const [giftFilter, setGiftFilter] = useState<'all' | 'received' | 'pending'>('all');
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [departmentsList, setDepartmentsList] = useState<string[]>([]);
   const [birthDateFilter, setBirthDateFilter] = useState('');
@@ -127,10 +130,12 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
     try {
       const activeParam = activeFilter === 'all' ? undefined : activeFilter === 'active';
       const cardParam = cardFilter === 'all' ? undefined : cardFilter === 'retrieved';
+      const giftParam = giftFilter === 'all' ? undefined : giftFilter === 'received';
       const res = await api.getAssociates({
         search,
         active: activeParam,
         cardRetrieved: cardParam,
+        giftReceived: giftParam,
         department: departmentFilter === 'all' ? undefined : departmentFilter,
         birthDate: birthDateFilter || undefined,
         admissionDate: admissionDateFilter || undefined,
@@ -173,10 +178,12 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
     try {
       const activeParam = activeFilter === 'all' ? undefined : activeFilter === 'active';
       const cardParam = cardFilter === 'all' ? undefined : cardFilter === 'retrieved';
+      const giftParam = giftFilter === 'all' ? undefined : giftFilter === 'received';
       const res = await api.getAssociates({
         search,
         active: activeParam,
         cardRetrieved: cardParam,
+        giftReceived: giftParam,
         department: departmentFilter === 'all' ? undefined : departmentFilter,
         birthDate: birthDateFilter || undefined,
         admissionDate: admissionDateFilter || undefined,
@@ -197,14 +204,14 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
   // Reset to page 1 whenever filters change
   useEffect(() => {
     setPage(1);
-  }, [search, activeFilter, cardFilter, departmentFilter, birthDateFilter, admissionDateFilter, letterFilter]);
+  }, [search, activeFilter, cardFilter, giftFilter, departmentFilter, birthDateFilter, admissionDateFilter, letterFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchAssociates();
     }, 200);
     return () => clearTimeout(timer);
-  }, [search, activeFilter, cardFilter, departmentFilter, birthDateFilter, admissionDateFilter, letterFilter, page, limit]);
+  }, [search, activeFilter, cardFilter, giftFilter, departmentFilter, birthDateFilter, admissionDateFilter, letterFilter, page, limit]);
 
   const handleSave = async (data: Partial<Associate>) => {
     if (editingAssociate) {
@@ -224,6 +231,15 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
     }
   };
 
+  const handleToggleGift = async (id: string, currentState: boolean) => {
+    try {
+      await api.toggleGiftReceived(id, !currentState);
+      fetchAssociates();
+    } catch (err) {
+      console.error('Erro ao alterar status do brinde:', err);
+    }
+  };
+
   const handleDelete = async (id: string, name: string) => {
     if (window.confirm(`Tem certeza que deseja remover o associado "${name}"?`)) {
       try {
@@ -239,6 +255,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
     setSearch('');
     setActiveFilter('all');
     setCardFilter('all');
+    setGiftFilter('all');
     setDepartmentFilter('all');
     setBirthDateFilter('');
     setAdmissionDateFilter('');
@@ -260,6 +277,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
     (search ? 1 : 0) +
     (activeFilter !== 'all' ? 1 : 0) +
     (cardFilter !== 'all' ? 1 : 0) +
+    (giftFilter !== 'all' ? 1 : 0) +
     (departmentFilter !== 'all' ? 1 : 0) +
     (birthDateFilter ? 1 : 0) +
     (admissionDateFilter ? 1 : 0) +
@@ -422,6 +440,16 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
               <option value="all">Carteira: Todas</option>
               <option value="retrieved">Retiradas</option>
               <option value="pending">Pendentes</option>
+            </select>
+
+            <select
+              value={giftFilter}
+              onChange={(e: any) => setGiftFilter(e.target.value)}
+              className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+            >
+              <option value="all">Brinde: Todos</option>
+              <option value="received">Brinde: Recebeu</option>
+              <option value="pending">Brinde: Pendente</option>
             </select>
 
             <select
@@ -590,6 +618,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                   <th className="px-4 py-3">CPF / Contato</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Carteirinha (HRSJ)</th>
+                  <th className="px-4 py-3">Brinde do Ano</th>
                   <th className="px-4 py-3">Admissão</th>
                   <th className="px-4 py-3 text-right">Ações</th>
                 </tr>
@@ -624,6 +653,15 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
                         {assoc.address}
                       </div>
+                      {assoc.observations && (
+                        <div
+                          className="mt-1 inline-flex items-center space-x-1 max-w-[260px] text-[10.5px] text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-slate-800/80 px-2 py-0.5 rounded-md border border-slate-200/70 dark:border-slate-700/70"
+                          title={assoc.observations}
+                        >
+                          <MessageSquareText className="w-3 h-3 shrink-0 text-blue-500" />
+                          <span className="truncate">{assoc.observations}</span>
+                        </div>
+                      )}
                     </td>
 
                     <td className="px-4 py-3.5">
@@ -675,6 +713,31 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                           </span>
                         )}
                       </div>
+                    </td>
+
+                    <td className="px-4 py-3.5">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleGift(assoc.id, assoc.giftReceived)}
+                        title={assoc.giftReceived ? 'Marcar brinde do ano como pendente' : 'Marcar brinde do ano como recebido'}
+                        className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-xl text-[10px] font-extrabold cursor-pointer transition ${
+                          assoc.giftReceived
+                            ? 'bg-teal-600 text-white hover:bg-teal-700'
+                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        {assoc.giftReceived ? (
+                          <>
+                            <Gift className="w-3 h-3" />
+                            <span>Recebeu</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="w-3 h-3" />
+                            <span>Pendente</span>
+                          </>
+                        )}
+                      </button>
                     </td>
 
                     <td className="px-4 py-3.5 text-slate-500 font-medium">
@@ -811,6 +874,24 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
               <p><strong className="text-slate-900 dark:text-white">Entrada Associação:</strong> {formatDate(selectedAssociateForView.associationDate)}</p>
               <p><strong className="text-slate-900 dark:text-white">Nº Carteirinha:</strong> {selectedAssociateForView.cardNumber || '-'}</p>
               <p><strong className="text-slate-900 dark:text-white">Retirou Carteira:</strong> {selectedAssociateForView.cardRetrieved ? `Sim (em ${formatDate(selectedAssociateForView.cardRetrievedAt)})` : 'Não (Pendente)'}</p>
+              <p>
+                <strong className="text-slate-900 dark:text-white">Brinde do Ano:</strong>{' '}
+                {selectedAssociateForView.giftReceived ? (
+                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                    <span>Recebeu</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    <span>Pendente</span>
+                  </span>
+                )}
+              </p>
+              <div className="pt-1">
+                <strong className="text-slate-900 dark:text-white block mb-1">Observações:</strong>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">
+                  {selectedAssociateForView.observations || 'Nenhuma observação registrada.'}
+                </div>
+              </div>
             </div>
 
             <div className="pt-2 text-right">
@@ -855,6 +936,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
             search,
             activeFilter,
             cardFilter,
+            giftFilter,
             departmentFilter,
             birthDateFilter,
             admissionDateFilter,
@@ -901,6 +983,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
           {search && <span>• Busca: "{search}"</span>}
           {activeFilter !== 'all' && <span>• Status: {activeFilter === 'active' ? 'Ativos' : 'Inativos'}</span>}
           {cardFilter !== 'all' && <span>• Carteirinha: {cardFilter === 'retrieved' ? 'Retiradas' : 'Pendentes'}</span>}
+          {giftFilter !== 'all' && <span>• Brinde do Ano: {giftFilter === 'received' ? 'Recebeu' : 'Pendente'}</span>}
           {departmentFilter !== 'all' && <span>• Setor: {departmentFilter}</span>}
           {letterFilter !== 'all' && <span>• Inicial: {letterFilter}</span>}
           {birthDateFilter && <span>• Nascimento: {formatDate(birthDateFilter)}</span>}
@@ -918,6 +1001,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
             <th className="py-2 px-1.5">Contato / E-mail</th>
             <th className="py-2 px-1.5">Status</th>
             <th className="py-2 px-1.5">Carteirinha</th>
+            <th className="py-2 px-1.5">Brinde</th>
             <th className="py-2 px-1.5">Setor / Departamento</th>
             <th className="py-2 px-1.5 text-right">Admissão</th>
           </tr>
@@ -926,7 +1010,14 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
           {(allAssociatesForPrint || associates).map((assoc, index) => (
             <tr key={assoc.id} className="print-break-inside-avoid">
               <td className="py-1.5 px-1.5 text-slate-500 font-bold">#{index + 1}</td>
-              <td className="py-1.5 px-1.5 font-bold text-slate-900">{assoc.name}</td>
+              <td className="py-1.5 px-1.5 font-bold text-slate-900">
+                <div>{assoc.name}</div>
+                {assoc.observations && (
+                  <div className="text-[8px] font-normal text-slate-600 mt-0.5">
+                    Obs.: {assoc.observations}
+                  </div>
+                )}
+              </td>
               <td className="py-1.5 px-1.5 font-mono">{assoc.cpf || '-'}</td>
               <td className="py-1.5 px-1.5">
                 <div>{assoc.email || '-'}</div>
@@ -944,6 +1035,13 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                   <span className="text-blue-700 font-bold">Retirou {assoc.cardNumber ? `(#${assoc.cardNumber})` : ''}</span>
                 ) : (
                   <span className="text-amber-700 font-semibold">Pendente</span>
+                )}
+              </td>
+              <td className="py-1.5 px-1.5">
+                {assoc.giftReceived ? (
+                  <span className="text-teal-700 font-bold">Recebeu</span>
+                ) : (
+                  <span className="text-slate-500 font-semibold">Pendente</span>
                 )}
               </td>
               <td className="py-1.5 px-1.5">{assoc.address?.replace('Departamento: ', '') || '-'}</td>
