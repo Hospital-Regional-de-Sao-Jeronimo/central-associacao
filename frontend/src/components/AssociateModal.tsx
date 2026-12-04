@@ -10,6 +10,7 @@ import {
   User,
   Gift,
   MessageSquareText,
+  HeartPulse,
 } from 'lucide-react';
 
 import type { Associate } from '../types';
@@ -33,6 +34,8 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
   const observationsHelpId = useId();
   const cardRetrievedId = useId();
   const giftReceivedId = useId();
+  const maternityLeaveId = useId();
+  const inssLeaveId = useId();
   const activeId = useId();
   const observationsRef = useRef<HTMLTextAreaElement>(null);
 
@@ -49,6 +52,8 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
     cardRetrieved: false,
     observations: '',
     giftReceived: false,
+    maternityLeave: false,
+    inssLeave: false,
     active: true,
   });
 
@@ -70,6 +75,8 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
         cardRetrieved: Boolean(associateToEdit.cardRetrieved),
         observations: associateToEdit.observations || '',
         giftReceived: Boolean(associateToEdit.giftReceived),
+        maternityLeave: Boolean(associateToEdit.maternityLeave),
+        inssLeave: Boolean(associateToEdit.inssLeave),
         active: Boolean(associateToEdit.active),
       });
     } else {
@@ -87,6 +94,8 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
         cardRetrieved: false,
         observations: '',
         giftReceived: false,
+        maternityLeave: false,
+        inssLeave: false,
         active: true,
       });
     }
@@ -359,7 +368,55 @@ export const AssociateModal: React.FC<AssociateModalProps> = ({
             </div>
           </div>
 
-          {/* Seção 3: Observações */}
+          {/* Seção 3: Afastamentos */}
+          <fieldset className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+            <legend className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
+              <HeartPulse className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Afastamentos</span>
+            </legend>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label
+                htmlFor={maternityLeaveId}
+                className={`flex items-center space-x-2.5 p-3 rounded-xl border cursor-pointer font-semibold select-none transition ${
+                  formData.maternityLeave
+                    ? 'bg-pink-50/80 dark:bg-pink-950/30 border-pink-300 dark:border-pink-800 text-pink-900 dark:text-pink-200'
+                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800'
+                }`}
+              >
+                <input
+                  id={maternityLeaveId}
+                  name="maternityLeave"
+                  type="checkbox"
+                  checked={formData.maternityLeave}
+                  onChange={(e) => setFormData({ ...formData, maternityLeave: e.target.checked })}
+                  className="w-4 h-4 rounded accent-pink-600 text-pink-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 border-slate-300 dark:border-slate-700 cursor-pointer shrink-0"
+                />
+                <span>Associado afastado por gestação</span>
+              </label>
+
+              <label
+                htmlFor={inssLeaveId}
+                className={`flex items-center space-x-2.5 p-3 rounded-xl border cursor-pointer font-semibold select-none transition ${
+                  formData.inssLeave
+                    ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800'
+                }`}
+              >
+                <input
+                  id={inssLeaveId}
+                  name="inssLeave"
+                  type="checkbox"
+                  checked={formData.inssLeave}
+                  onChange={(e) => setFormData({ ...formData, inssLeave: e.target.checked })}
+                  className="w-4 h-4 rounded accent-amber-600 text-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 border-slate-300 dark:border-slate-700 cursor-pointer shrink-0"
+                />
+                <span>Associado afastado por INSS</span>
+              </label>
+            </div>
+          </fieldset>
+
+          {/* Seção 4: Observações */}
           <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
             <div className="flex items-center justify-between gap-2">
               <label

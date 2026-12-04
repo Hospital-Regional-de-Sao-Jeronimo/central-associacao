@@ -39,6 +39,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [cardFilter, setCardFilter] = useState<'all' | 'retrieved' | 'pending'>('all');
   const [giftFilter, setGiftFilter] = useState<'all' | 'received' | 'pending'>('all');
+  const [leaveFilter, setLeaveFilter] = useState<'all' | 'maternity' | 'inss'>('all');
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [departmentsList, setDepartmentsList] = useState<string[]>([]);
   const [birthDateFilter, setBirthDateFilter] = useState('');
@@ -131,11 +132,15 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
       const activeParam = activeFilter === 'all' ? undefined : activeFilter === 'active';
       const cardParam = cardFilter === 'all' ? undefined : cardFilter === 'retrieved';
       const giftParam = giftFilter === 'all' ? undefined : giftFilter === 'received';
+      const maternityLeaveParam = leaveFilter === 'maternity' ? true : undefined;
+      const inssLeaveParam = leaveFilter === 'inss' ? true : undefined;
       const res = await api.getAssociates({
         search,
         active: activeParam,
         cardRetrieved: cardParam,
         giftReceived: giftParam,
+        maternityLeave: maternityLeaveParam,
+        inssLeave: inssLeaveParam,
         department: departmentFilter === 'all' ? undefined : departmentFilter,
         birthDate: birthDateFilter || undefined,
         admissionDate: admissionDateFilter || undefined,
@@ -179,11 +184,15 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
       const activeParam = activeFilter === 'all' ? undefined : activeFilter === 'active';
       const cardParam = cardFilter === 'all' ? undefined : cardFilter === 'retrieved';
       const giftParam = giftFilter === 'all' ? undefined : giftFilter === 'received';
+      const maternityLeaveParam = leaveFilter === 'maternity' ? true : undefined;
+      const inssLeaveParam = leaveFilter === 'inss' ? true : undefined;
       const res = await api.getAssociates({
         search,
         active: activeParam,
         cardRetrieved: cardParam,
         giftReceived: giftParam,
+        maternityLeave: maternityLeaveParam,
+        inssLeave: inssLeaveParam,
         department: departmentFilter === 'all' ? undefined : departmentFilter,
         birthDate: birthDateFilter || undefined,
         admissionDate: admissionDateFilter || undefined,
@@ -204,14 +213,14 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
   // Reset to page 1 whenever filters change
   useEffect(() => {
     setPage(1);
-  }, [search, activeFilter, cardFilter, giftFilter, departmentFilter, birthDateFilter, admissionDateFilter, letterFilter]);
+  }, [search, activeFilter, cardFilter, giftFilter, leaveFilter, departmentFilter, birthDateFilter, admissionDateFilter, letterFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchAssociates();
     }, 200);
     return () => clearTimeout(timer);
-  }, [search, activeFilter, cardFilter, giftFilter, departmentFilter, birthDateFilter, admissionDateFilter, letterFilter, page, limit]);
+  }, [search, activeFilter, cardFilter, giftFilter, leaveFilter, departmentFilter, birthDateFilter, admissionDateFilter, letterFilter, page, limit]);
 
   const handleSave = async (data: Partial<Associate>) => {
     if (editingAssociate) {
@@ -256,6 +265,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
     setActiveFilter('all');
     setCardFilter('all');
     setGiftFilter('all');
+    setLeaveFilter('all');
     setDepartmentFilter('all');
     setBirthDateFilter('');
     setAdmissionDateFilter('');
@@ -278,6 +288,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
     (activeFilter !== 'all' ? 1 : 0) +
     (cardFilter !== 'all' ? 1 : 0) +
     (giftFilter !== 'all' ? 1 : 0) +
+    (leaveFilter !== 'all' ? 1 : 0) +
     (departmentFilter !== 'all' ? 1 : 0) +
     (birthDateFilter ? 1 : 0) +
     (admissionDateFilter ? 1 : 0) +
@@ -450,6 +461,16 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
               <option value="all">Brinde: Todos</option>
               <option value="received">Brinde: Recebeu</option>
               <option value="pending">Brinde: Pendente</option>
+            </select>
+
+            <select
+              value={leaveFilter}
+              onChange={(e: any) => setLeaveFilter(e.target.value)}
+              className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+            >
+              <option value="all">Afastamento: Todos</option>
+              <option value="maternity">Afastado por gestação</option>
+              <option value="inss">Afastado por INSS</option>
             </select>
 
             <select
@@ -673,15 +694,35 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                     </td>
 
                     <td className="px-4 py-3.5">
-                      {assoc.active ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                          Ativo
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                          Inativo
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1">
+                        {assoc.active ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            Ativo
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                            Inativo
+                          </span>
+                        )}
+
+                        {assoc.maternityLeave && (
+                          <span
+                            title="Associado afastado por gestação"
+                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-pink-100 text-pink-800 dark:bg-pink-950/80 dark:text-pink-300 border border-pink-200 dark:border-pink-800"
+                          >
+                            Gestação
+                          </span>
+                        )}
+
+                        {assoc.inssLeave && (
+                          <span
+                            title="Associado afastado por INSS"
+                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                          >
+                            INSS
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     <td className="px-4 py-3.5">
@@ -886,6 +927,26 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                   </span>
                 )}
               </p>
+              <p>
+                <strong className="text-slate-900 dark:text-white">Afastado por Gestação:</strong>{' '}
+                {selectedAssociateForView.maternityLeave ? (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-pink-100 text-pink-800 dark:bg-pink-950/70 dark:text-pink-300 border border-pink-200 dark:border-pink-800">
+                    Sim
+                  </span>
+                ) : (
+                  <span className="text-slate-500">Não</span>
+                )}
+              </p>
+              <p>
+                <strong className="text-slate-900 dark:text-white">Afastado por INSS:</strong>{' '}
+                {selectedAssociateForView.inssLeave ? (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    Sim
+                  </span>
+                ) : (
+                  <span className="text-slate-500">Não</span>
+                )}
+              </p>
               <div className="pt-1">
                 <strong className="text-slate-900 dark:text-white block mb-1">Observações:</strong>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">
@@ -937,6 +998,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
             activeFilter,
             cardFilter,
             giftFilter,
+            leaveFilter,
             departmentFilter,
             birthDateFilter,
             admissionDateFilter,
@@ -984,6 +1046,9 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
           {activeFilter !== 'all' && <span>• Status: {activeFilter === 'active' ? 'Ativos' : 'Inativos'}</span>}
           {cardFilter !== 'all' && <span>• Carteirinha: {cardFilter === 'retrieved' ? 'Retiradas' : 'Pendentes'}</span>}
           {giftFilter !== 'all' && <span>• Brinde do Ano: {giftFilter === 'received' ? 'Recebeu' : 'Pendente'}</span>}
+          {leaveFilter !== 'all' && (
+            <span>• Afastamento: {leaveFilter === 'maternity' ? 'Gestação' : 'INSS'}</span>
+          )}
           {departmentFilter !== 'all' && <span>• Setor: {departmentFilter}</span>}
           {letterFilter !== 'all' && <span>• Inicial: {letterFilter}</span>}
           {birthDateFilter && <span>• Nascimento: {formatDate(birthDateFilter)}</span>}
@@ -1024,10 +1089,18 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                 {assoc.phone && <div className="text-[8.5px] text-slate-500">{assoc.phone}</div>}
               </td>
               <td className="py-1.5 px-1.5 font-bold">
-                {assoc.active ? (
-                  <span className="text-emerald-700">ATIVO</span>
-                ) : (
-                  <span className="text-rose-700">INATIVO</span>
+                <div>
+                  {assoc.active ? (
+                    <span className="text-emerald-700">ATIVO</span>
+                  ) : (
+                    <span className="text-rose-700">INATIVO</span>
+                  )}
+                </div>
+                {assoc.maternityLeave && (
+                  <div className="text-[8px] text-pink-700">Afast. Gestação</div>
+                )}
+                {assoc.inssLeave && (
+                  <div className="text-[8px] text-amber-700">Afast. INSS</div>
                 )}
               </td>
               <td className="py-1.5 px-1.5">

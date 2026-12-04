@@ -56,6 +56,8 @@ export class AssociatesService implements OnModuleInit {
     const cardNumber = createDto.cardNumber?.trim() || null;
     const observations = this.normalizeObservations(createDto.observations);
     const giftReceived = createDto.giftReceived ?? false;
+    const maternityLeave = createDto.maternityLeave ?? false;
+    const inssLeave = createDto.inssLeave ?? false;
 
     let cardRetrievedAt: Date | null = null;
     if (createDto.cardRetrieved) {
@@ -93,6 +95,8 @@ export class AssociatesService implements OnModuleInit {
               cardRetrievedAt,
               observations,
               giftReceived,
+              maternityLeave,
+              inssLeave,
               active: createDto.active ?? true,
               deletedAt: null,
             },
@@ -124,6 +128,8 @@ export class AssociatesService implements OnModuleInit {
               cardRetrievedAt,
               observations,
               giftReceived,
+              maternityLeave,
+              inssLeave,
               active: createDto.active ?? true,
               deletedAt: null,
             },
@@ -157,6 +163,8 @@ export class AssociatesService implements OnModuleInit {
         cardRetrievedAt,
         observations,
         giftReceived,
+        maternityLeave,
+        inssLeave,
         active: createDto.active ?? true,
       },
     });
@@ -167,6 +175,8 @@ export class AssociatesService implements OnModuleInit {
     active?: boolean,
     cardRetrieved?: boolean,
     giftReceived?: boolean,
+    maternityLeave?: boolean,
+    inssLeave?: boolean,
     department?: string,
     birthDate?: string,
     admissionDate?: string,
@@ -224,6 +234,14 @@ export class AssociatesService implements OnModuleInit {
 
     if (typeof giftReceived === 'boolean') {
       where.giftReceived = giftReceived;
+    }
+
+    if (typeof maternityLeave === 'boolean') {
+      where.maternityLeave = maternityLeave;
+    }
+
+    if (typeof inssLeave === 'boolean') {
+      where.inssLeave = inssLeave;
     }
 
     if (department && department.trim() && department !== 'all') {
@@ -501,6 +519,14 @@ export class AssociatesService implements OnModuleInit {
       data.giftReceived = Boolean(updateDto.giftReceived);
     }
 
+    if (updateDto.maternityLeave !== undefined) {
+      data.maternityLeave = Boolean(updateDto.maternityLeave);
+    }
+
+    if (updateDto.inssLeave !== undefined) {
+      data.inssLeave = Boolean(updateDto.inssLeave);
+    }
+
     return this.prisma.associate.update({
       where: { id },
       data,
@@ -631,6 +657,8 @@ export class AssociatesService implements OnModuleInit {
               active: true,
               cardRetrieved: false,
               giftReceived: false,
+              maternityLeave: false,
+              inssLeave: false,
             },
           });
           imported++;
@@ -1545,6 +1573,8 @@ export class AssociatesService implements OnModuleInit {
     active?: boolean;
     cardRetrieved?: boolean;
     giftReceived?: boolean;
+    maternityLeave?: boolean;
+    inssLeave?: boolean;
     department?: string;
     birthDate?: string;
     admissionDate?: string;
@@ -1597,6 +1627,14 @@ export class AssociatesService implements OnModuleInit {
 
       if (typeof options.giftReceived === 'boolean') {
         where.giftReceived = options.giftReceived;
+      }
+
+      if (typeof options.maternityLeave === 'boolean') {
+        where.maternityLeave = options.maternityLeave;
+      }
+
+      if (typeof options.inssLeave === 'boolean') {
+        where.inssLeave = options.inssLeave;
       }
 
       if (options.department && options.department.trim() && options.department !== 'all') {

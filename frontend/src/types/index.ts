@@ -13,6 +13,8 @@ export interface Associate {
   cardRetrievedAt?: string | null;
   observations?: string | null;
   giftReceived: boolean;
+  maternityLeave: boolean;
+  inssLeave: boolean;
   active: boolean;
   createdAt: string;
   updatedAt: string;

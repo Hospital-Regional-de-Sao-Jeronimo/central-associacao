@@ -118,6 +118,8 @@ export const LdapSearchModal: React.FC<LdapSearchModalProps> = ({
         active: true,
         cardRetrieved: false,
         giftReceived: false,
+        maternityLeave: false,
+        inssLeave: false,
       });
 
       setSuccessMsg(`Usuário "${confirmForm.name}" foi cadastrado com sucesso no Quadro de Associados!`);

@@ -100,6 +100,8 @@ export class AssociatesController {
     @Query('active') active?: string,
     @Query('cardRetrieved') cardRetrieved?: string,
     @Query('giftReceived') giftReceived?: string,
+    @Query('maternityLeave') maternityLeave?: string,
+    @Query('inssLeave') inssLeave?: string,
     @Query('department') department?: string,
     @Query('birthDate') birthDate?: string,
     @Query('admissionDate') admissionDate?: string,
@@ -119,6 +121,10 @@ export class AssociatesController {
       cardRetrieved !== undefined && cardRetrieved !== '' ? cardRetrieved === 'true' : undefined;
     const giftReceivedBool =
       giftReceived !== undefined && giftReceived !== '' ? giftReceived === 'true' : undefined;
+    const maternityLeaveBool =
+      maternityLeave !== undefined && maternityLeave !== '' ? maternityLeave === 'true' : undefined;
+    const inssLeaveBool =
+      inssLeave !== undefined && inssLeave !== '' ? inssLeave === 'true' : undefined;
     const extraRowsNum = extraBlankRows !== undefined && extraBlankRows !== '' ? parseInt(extraBlankRows, 10) : 10;
     const resolvedGroupBy: 'none' | 'department' | 'initial' =
       groupBy === 'department' || groupBy === 'initial' ? groupBy : 'none';
@@ -135,6 +141,8 @@ export class AssociatesController {
       active: activeBool,
       cardRetrieved: cardRetrievedBool,
       giftReceived: giftReceivedBool,
+      maternityLeave: maternityLeaveBool,
+      inssLeave: inssLeaveBool,
       department,
       birthDate,
       admissionDate,
@@ -168,6 +176,8 @@ export class AssociatesController {
     @Query('active') active?: string,
     @Query('cardRetrieved') cardRetrieved?: string,
     @Query('giftReceived') giftReceived?: string,
+    @Query('maternityLeave') maternityLeave?: string,
+    @Query('inssLeave') inssLeave?: string,
     @Query('department') department?: string,
     @Query('birthDate') birthDate?: string,
     @Query('admissionDate') admissionDate?: string,
@@ -178,6 +188,9 @@ export class AssociatesController {
     const activeBool = active !== undefined && active !== '' ? active === 'true' : undefined;
     const cardRetrievedBool = cardRetrieved !== undefined && cardRetrieved !== '' ? cardRetrieved === 'true' : undefined;
     const giftReceivedBool = giftReceived !== undefined && giftReceived !== '' ? giftReceived === 'true' : undefined;
+    const maternityLeaveBool =
+      maternityLeave !== undefined && maternityLeave !== '' ? maternityLeave === 'true' : undefined;
+    const inssLeaveBool = inssLeave !== undefined && inssLeave !== '' ? inssLeave === 'true' : undefined;
     const pageNum = page ? parseInt(page, 10) : 1;
     const limitNum = limit ? parseInt(limit, 10) : 10;
 
@@ -186,6 +199,8 @@ export class AssociatesController {
       activeBool,
       cardRetrievedBool,
       giftReceivedBool,
+      maternityLeaveBool,
+      inssLeaveBool,
       department,
       birthDate,
       admissionDate,

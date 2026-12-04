@@ -55,6 +55,14 @@ export class CreateAssociateDto {
   giftReceived?: boolean;
 
   @IsOptional()
+  @IsBoolean({ message: 'O campo de afastamento por gestação deve ser booleano.' })
+  maternityLeave?: boolean;
+
+  @IsOptional()
+  @IsBoolean({ message: 'O campo de afastamento por INSS deve ser booleano.' })
+  inssLeave?: boolean;
+
+  @IsOptional()
   @IsBoolean()
   active?: boolean;
 }

@@ -76,6 +76,8 @@ export const api = {
     active?: boolean;
     cardRetrieved?: boolean;
     giftReceived?: boolean;
+    maternityLeave?: boolean;
+    inssLeave?: boolean;
     department?: string;
     birthDate?: string;
     admissionDate?: string;
@@ -88,6 +90,8 @@ export const api = {
     if (params?.active !== undefined) query.append('active', String(params.active));
     if (params?.cardRetrieved !== undefined) query.append('cardRetrieved', String(params.cardRetrieved));
     if (params?.giftReceived !== undefined) query.append('giftReceived', String(params.giftReceived));
+    if (params?.maternityLeave !== undefined) query.append('maternityLeave', String(params.maternityLeave));
+    if (params?.inssLeave !== undefined) query.append('inssLeave', String(params.inssLeave));
     if (params?.department && params.department !== 'all') query.append('department', params.department);
     if (params?.birthDate) query.append('birthDate', params.birthDate);
     if (params?.admissionDate) query.append('admissionDate', params.admissionDate);
@@ -284,6 +288,8 @@ export const api = {
     active?: boolean;
     cardRetrieved?: boolean;
     giftReceived?: boolean;
+    maternityLeave?: boolean;
+    inssLeave?: boolean;
     department?: string;
     birthDate?: string;
     admissionDate?: string;
@@ -305,6 +311,8 @@ export const api = {
     if (params?.active !== undefined) query.append('active', String(params.active));
     if (params?.cardRetrieved !== undefined) query.append('cardRetrieved', String(params.cardRetrieved));
     if (params?.giftReceived !== undefined) query.append('giftReceived', String(params.giftReceived));
+    if (params?.maternityLeave !== undefined) query.append('maternityLeave', String(params.maternityLeave));
+    if (params?.inssLeave !== undefined) query.append('inssLeave', String(params.inssLeave));
     if (params?.department && params.department !== 'all') query.append('department', params.department);
     if (params?.birthDate) query.append('birthDate', params.birthDate);
     if (params?.admissionDate) query.append('admissionDate', params.admissionDate);

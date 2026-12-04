@@ -19,6 +19,7 @@ interface CurrentFilters {
   activeFilter: 'all' | 'active' | 'inactive';
   cardFilter: 'all' | 'retrieved' | 'pending';
   giftFilter: 'all' | 'received' | 'pending';
+  leaveFilter: 'all' | 'maternity' | 'inss';
   departmentFilter: string;
   birthDateFilter: string;
   admissionDateFilter: string;
@@ -140,6 +141,8 @@ export const GiftSpreadsheetModal: React.FC<GiftSpreadsheetModalProps> = ({
         currentFilters.giftFilter === 'all'
           ? undefined
           : currentFilters.giftFilter === 'received';
+      const maternityLeaveParam = currentFilters.leaveFilter === 'maternity' ? true : undefined;
+      const inssLeaveParam = currentFilters.leaveFilter === 'inss' ? true : undefined;
 
       const { blob, filename } = await api.downloadGiftSpreadsheet({
         scope,
@@ -155,6 +158,8 @@ export const GiftSpreadsheetModal: React.FC<GiftSpreadsheetModalProps> = ({
               active: activeParam,
               cardRetrieved: cardParam,
               giftReceived: giftParam,
+              maternityLeave: maternityLeaveParam,
+              inssLeave: inssLeaveParam,
               department:
                 currentFilters.departmentFilter === 'all'
                   ? undefined
