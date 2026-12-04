@@ -60,7 +60,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   // Auth
-  login: (credentials: { email: string; password: string }) => {
+  login: (credentials: { username: string; password: string }) => {
     return fetchJson<{ access_token: string; user: AuthUser }>(
       `${API_BASE_URL}/auth/login`,
       {

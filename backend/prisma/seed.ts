@@ -132,36 +132,38 @@ async function main() {
   }
 
   // Seed Admin User
-  const adminEmail: string = process.env.ADMIN_EMAIL || 'admin@hrsj.sc.gov.br';
+  const rawAdminUsername: string =
+    process.env.ADMIN_USERNAME || process.env.ADMIN_EMAIL || 'adminhrsj';
+  const adminUsername: string = rawAdminUsername.split('@')[0].trim().toLowerCase();
   const adminPassword: string = process.env.ADMIN_PASSWORD || 'Central@HRSJ2026';
   const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
-  // Clean up old demo admin if email changed (preserve PARTNER accounts)
+  // Clean up old demo admin if username changed (preserve PARTNER accounts)
   await prisma.user.deleteMany({
     where: {
       role: 'ADMIN',
-      email: {
-        not: adminEmail,
+      username: {
+        not: adminUsername,
       },
     },
   });
 
   await prisma.user.upsert({
-    where: { email: adminEmail },
+    where: { username: adminUsername },
     update: {
       password: hashedPassword,
       active: true,
     },
     create: {
       name: 'Administrador Central',
-      email: adminEmail,
+      username: adminUsername,
       password: hashedPassword,
       role: 'ADMIN',
       active: true,
     },
   });
 
-  console.log(`✅ Banco de dados populado com sucesso! Admin: ${adminEmail}`);
+  console.log(`✅ Banco de dados populado com sucesso! Admin: ${adminUsername}`);
 }
 
 main()

@@ -12,7 +12,7 @@ import {
   Upload,
   Trash2,
   KeyRound,
-  Mail,
+  User,
   Lock,
 } from 'lucide-react';
 import { BENEFIT_CATEGORY_LABELS } from '../types';
@@ -41,7 +41,7 @@ export const BenefitModal: React.FC<BenefitModalProps> = ({
     website: '',
     imageUrl: '',
     active: true,
-    accessEmail: '',
+    accessUsername: '',
     accessPassword: '',
   });
 
@@ -63,7 +63,7 @@ export const BenefitModal: React.FC<BenefitModalProps> = ({
         website: benefitToEdit.website || '',
         imageUrl: benefitToEdit.imageUrl || '',
         active: Boolean(benefitToEdit.active),
-        accessEmail: benefitToEdit.accessEmail || '',
+        accessUsername: benefitToEdit.accessUsername || '',
         accessPassword: '',
       });
       if (benefitToEdit.imageUrl && !benefitToEdit.imageUrl.startsWith('data:')) {
@@ -82,7 +82,7 @@ export const BenefitModal: React.FC<BenefitModalProps> = ({
         website: '',
         imageUrl: '',
         active: true,
-        accessEmail: '',
+        accessUsername: '',
         accessPassword: '',
       });
       setImageTab('upload');
@@ -186,21 +186,20 @@ export const BenefitModal: React.FC<BenefitModalProps> = ({
       }
     }
 
-    const emailTrimmed = formData.accessEmail.trim();
+    const usernameTrimmed = formData.accessUsername.trim();
     const passTrimmed = formData.accessPassword.trim();
 
-    if (emailTrimmed) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(emailTrimmed)) {
-        errors.accessEmail = 'Informe um e-mail de acesso válido.';
+    if (usernameTrimmed) {
+      if (usernameTrimmed.length < 5) {
+        errors.accessUsername = 'O nome de usuário deve conter no mínimo 5 caracteres.';
       }
-      if (!benefitToEdit?.accessEmail && passTrimmed.length < 6) {
+      if (!benefitToEdit?.accessUsername && passTrimmed.length < 6) {
         errors.accessPassword = 'Defina uma senha inicial com no mínimo 6 caracteres.';
-      } else if (benefitToEdit?.accessEmail && passTrimmed.length > 0 && passTrimmed.length < 6) {
+      } else if (benefitToEdit?.accessUsername && passTrimmed.length > 0 && passTrimmed.length < 6) {
         errors.accessPassword = 'A nova senha deve ter no mínimo 6 caracteres.';
       }
     } else if (passTrimmed) {
-      errors.accessEmail = 'Informe o e-mail de login do parceiro.';
+      errors.accessUsername = 'Informe o nome de usuário de login do parceiro.';
     }
 
     setFieldErrors(errors);
@@ -553,31 +552,36 @@ export const BenefitModal: React.FC<BenefitModalProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {/* E-mail de Login */}
+              {/* Nome de Usuário de Login */}
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  E-mail de Login do Parceiro
+                  Nome de Usuário do Parceiro
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
-                    type="email"
-                    value={formData.accessEmail}
+                    type="text"
+                    minLength={5}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={formData.accessUsername}
                     onChange={(e) => {
-                      setFormData({ ...formData, accessEmail: e.target.value });
-                      if (fieldErrors.accessEmail) setFieldErrors((prev) => ({ ...prev, accessEmail: '' }));
+                      setFormData({ ...formData, accessUsername: e.target.value });
+                      if (fieldErrors.accessUsername) setFieldErrors((prev) => ({ ...prev, accessUsername: '' }));
                     }}
                     className={`w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-900 border rounded-xl focus:ring-2 focus:outline-none text-slate-900 dark:text-white transition font-medium ${
-                      fieldErrors.accessEmail
+                      fieldErrors.accessUsername
                         ? 'border-rose-400 focus:ring-rose-500'
                         : 'border-slate-200 dark:border-slate-700 focus:ring-blue-500'
                     }`}
-                    placeholder="parceiro@empresa.com.br"
+                    placeholder="Mínimo 5 caracteres"
                   />
                 </div>
-                {fieldErrors.accessEmail && (
+                {fieldErrors.accessUsername && (
                   <span className="text-[11px] text-rose-500 font-bold mt-1 block">
-                    {fieldErrors.accessEmail}
+                    {fieldErrors.accessUsername}
                   </span>
                 )}
               </div>
@@ -585,7 +589,7 @@ export const BenefitModal: React.FC<BenefitModalProps> = ({
               {/* Senha de Acesso */}
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {benefitToEdit?.accessEmail ? 'Nova Senha (se quiser trocar)' : 'Senha de Acesso'}
+                  {benefitToEdit?.accessUsername ? 'Nova Senha (se quiser trocar)' : 'Senha de Acesso'}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -601,7 +605,7 @@ export const BenefitModal: React.FC<BenefitModalProps> = ({
                         ? 'border-rose-400 focus:ring-rose-500'
                         : 'border-slate-200 dark:border-slate-700 focus:ring-blue-500'
                     }`}
-                    placeholder={benefitToEdit?.accessEmail ? 'Manter senha atual' : 'Mínimo 6 caracteres'}
+                    placeholder={benefitToEdit?.accessUsername ? 'Manter senha atual' : 'Mínimo 6 caracteres'}
                   />
                 </div>
                 {fieldErrors.accessPassword && (

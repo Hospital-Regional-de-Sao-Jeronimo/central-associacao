@@ -21,10 +21,10 @@ export class BenefitsService {
     benefitId: string,
     benefitName: string,
     benefitActive: boolean,
-    accessEmail?: string,
+    accessUsername?: string,
     accessPassword?: string,
   ) {
-    if (accessEmail === undefined) {
+    if (accessUsername === undefined) {
       // Apenas sincroniza status ativo/nome se já houver usuário vinculado
       await this.prisma.$executeRaw`
         UPDATE users
@@ -36,11 +36,11 @@ export class BenefitsService {
       return;
     }
 
-    const cleanEmail = accessEmail.trim().toLowerCase();
+    const cleanUsername = accessUsername.trim().toLowerCase();
     const cleanPass = accessPassword ? accessPassword.trim() : '';
 
-    // Se o admin limpou o e-mail, remove o acesso vinculado a este parceiro
-    if (!cleanEmail) {
+    // Se o admin limpou o nome de usuário, remove o acesso vinculado a este parceiro
+    if (!cleanUsername) {
       await this.prisma.$executeRaw`
         DELETE FROM users
         WHERE partner_benefit_id = ${benefitId} AND role::text = 'PARTNER'
@@ -48,22 +48,30 @@ export class BenefitsService {
       return;
     }
 
-    // Verifica se o e-mail já está em uso por outro usuário
+    if (cleanUsername.length < 5) {
+      throw new BadRequestException(
+        'O nome de usuário do parceiro deve conter no mínimo 5 caracteres.',
+      );
+    }
+
+    // Verifica se o nome de usuário já está em uso por outro usuário
     const duplicateUsers = await this.prisma.$queryRaw<Array<{ id: string }>>`
       SELECT id FROM users
-      WHERE email = ${cleanEmail}
+      WHERE username = ${cleanUsername}
         AND (partner_benefit_id IS NULL OR partner_benefit_id <> ${benefitId})
       LIMIT 1
     `;
 
     if (duplicateUsers.length > 0) {
       throw new BadRequestException(
-        `O e-mail de acesso "${cleanEmail}" já está sendo utilizado por outro usuário ou parceiro.`,
+        `O nome de usuário "${cleanUsername}" já está sendo utilizado por outro usuário ou parceiro.`,
       );
     }
 
-    const existingPartnerUsers = await this.prisma.$queryRaw<Array<{ id: string; email: string }>>`
-      SELECT id, email FROM users
+    const existingPartnerUsers = await this.prisma.$queryRaw<
+      Array<{ id: string; username: string }>
+    >`
+      SELECT id, username FROM users
       WHERE partner_benefit_id = ${benefitId}
       LIMIT 1
     `;
@@ -78,7 +86,7 @@ export class BenefitsService {
         await this.prisma.$executeRaw`
           UPDATE users
           SET name = ${benefitName},
-              email = ${cleanEmail},
+              username = ${cleanUsername},
               password = ${hashedPassword},
               active = ${benefitActive},
               updated_at = NOW()
@@ -88,7 +96,7 @@ export class BenefitsService {
         await this.prisma.$executeRaw`
           UPDATE users
           SET name = ${benefitName},
-              email = ${cleanEmail},
+              username = ${cleanUsername},
               active = ${benefitActive},
               updated_at = NOW()
           WHERE id = ${existingUser.id}
@@ -103,11 +111,11 @@ export class BenefitsService {
       const hashedPassword = await bcrypt.hash(cleanPass, 10);
       const newUserId = randomUUID();
       await this.prisma.$executeRaw`
-        INSERT INTO users (id, name, email, password, role, active, partner_benefit_id, created_at, updated_at)
+        INSERT INTO users (id, name, username, password, role, active, partner_benefit_id, created_at, updated_at)
         VALUES (
           ${newUserId},
           ${benefitName},
-          ${cleanEmail},
+          ${cleanUsername},
           ${hashedPassword},
           CAST('PARTNER' AS "Role"),
           ${benefitActive},
@@ -123,9 +131,9 @@ export class BenefitsService {
     if (benefits.length === 0) return [];
 
     const userRows = await this.prisma.$queryRaw<
-      Array<{ partner_benefit_id: string; email: string; active: boolean }>
+      Array<{ partner_benefit_id: string; username: string; active: boolean }>
     >`
-      SELECT partner_benefit_id, email, active
+      SELECT partner_benefit_id, username, active
       FROM users
       WHERE partner_benefit_id IS NOT NULL
     `;
@@ -145,7 +153,7 @@ export class BenefitsService {
       const linkedUser = userMap.get(b.id);
       return {
         ...b,
-        accessEmail: linkedUser?.email || null,
+        accessUsername: linkedUser?.username || null,
         hasAccess: Boolean(linkedUser && linkedUser.active),
         redemptionsCount: countMap.get(b.id) || 0,
       };
@@ -167,17 +175,17 @@ export class BenefitsService {
       },
     });
 
-    if (createDto.accessEmail && createDto.accessEmail.trim()) {
+    if (createDto.accessUsername && createDto.accessUsername.trim()) {
       try {
         await this.syncPartnerAccess(
           created.id,
           created.name,
           created.active,
-          createDto.accessEmail,
+          createDto.accessUsername,
           createDto.accessPassword,
         );
       } catch (err) {
-        // Reverte criação do parceiro caso e-mail/senha sejam inválidos
+        // Reverte criação do parceiro caso usuário/senha sejam inválidos
         await this.prisma.partnerBenefit.delete({ where: { id: created.id } });
         throw err;
       }
@@ -244,13 +252,13 @@ export class BenefitsService {
   async update(id: string, updateDto: UpdateBenefitDto) {
     const current = await this.findOne(id);
 
-    const { accessEmail, accessPassword, ...benefitData } = updateDto;
+    const { accessUsername, accessPassword, ...benefitData } = updateDto;
 
     await this.syncPartnerAccess(
       id,
       benefitData.name ?? current.name,
       benefitData.active ?? current.active,
-      accessEmail,
+      accessUsername,
       accessPassword,
     );
 

@@ -33,7 +33,7 @@ export type BenefitCategory =
 export interface AuthUser {
   id: string;
   name: string;
-  email: string;
+  username: string;
   role: 'ADMIN' | 'USER' | 'PARTNER' | string;
   hospital?: string;
   partnerBenefitId?: string | null;
@@ -53,7 +53,7 @@ export interface PartnerBenefit {
   website?: string | null;
   imageUrl?: string | null;
   active: boolean;
-  accessEmail?: string | null;
+  accessUsername?: string | null;
   accessPassword?: string;
   hasAccess?: boolean;
   redemptionsCount?: number;

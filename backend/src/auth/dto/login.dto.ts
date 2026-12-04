@@ -1,9 +1,12 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsNotEmpty, IsString, MinLength } from 'class-validator';
 
 export class LoginDto {
-  @IsNotEmpty({ message: 'O e-mail é obrigatório.' })
-  @IsEmail({}, { message: 'E-mail em formato inválido.' })
-  email: string;
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsNotEmpty({ message: 'O nome de usuário é obrigatório.' })
+  @IsString({ message: 'O nome de usuário deve ser um texto válido.' })
+  @MinLength(5, { message: 'O nome de usuário deve conter no mínimo 5 caracteres.' })
+  username: string;
 
   @IsNotEmpty({ message: 'A senha é obrigatória.' })
   @IsString()

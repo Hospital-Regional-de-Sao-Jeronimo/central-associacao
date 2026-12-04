@@ -1,4 +1,13 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString, IsBoolean } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsBoolean,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 import { BenefitCategory } from '@prisma/client';
 
 export class CreateBenefitDto {
@@ -39,8 +48,11 @@ export class CreateBenefitDto {
   active?: boolean;
 
   @IsOptional()
-  @IsString()
-  accessEmail?: string;
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'O nome de usuário de acesso deve ser um texto válido.' })
+  @ValidateIf((_, value) => value !== undefined && value !== null && value !== '')
+  @MinLength(5, { message: 'O nome de usuário do parceiro deve conter no mínimo 5 caracteres.' })
+  accessUsername?: string;
 
   @IsOptional()
   @IsString()

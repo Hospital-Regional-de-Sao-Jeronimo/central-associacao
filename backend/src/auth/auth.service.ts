@@ -8,19 +8,19 @@ export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
 
   async login(loginDto: LoginDto) {
-    const { email, password } = loginDto;
+    const { username, password } = loginDto;
 
     const user = await this.prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() },
+      where: { username: username.trim().toLowerCase() },
     });
 
     if (!user || !user.active) {
-      throw new UnauthorizedException('E-mail ou senha incorretos.');
+      throw new UnauthorizedException('Nome de usuário ou senha incorretos.');
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      throw new UnauthorizedException('E-mail ou senha incorretos.');
+      throw new UnauthorizedException('Nome de usuário ou senha incorretos.');
     }
 
     const partnerRows = await this.prisma.$queryRaw<
@@ -61,7 +61,7 @@ export class AuthService {
       user: {
         id: user.id,
         name: user.name,
-        email: user.email,
+        username: user.username,
         role: user.role,
         hospital: 'Hospital Regional São Jerônimo',
         partnerBenefitId: partnerInfo?.partner_benefit_id || null,
