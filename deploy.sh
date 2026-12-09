@@ -120,8 +120,8 @@ BEGIN
   END IF;
 END $$;
 SQL
-$DOCKER_COMPOSE exec -T backend pnpm prisma db push
-$DOCKER_COMPOSE exec -T backend pnpm prisma db seed
+$DOCKER_COMPOSE exec -T backend sh -c 'PATH="/app/node_modules/.bin:$PATH" ./node_modules/.bin/prisma db push'
+$DOCKER_COMPOSE exec -T backend sh -c 'PATH="/app/node_modules/.bin:$PATH" ./node_modules/.bin/prisma db seed'
 
 # 5. Limpar imagens e cache Docker antigos para economizar disco
 echo "🧹 5/5 Limpando imagens e cache docker antigos..."
