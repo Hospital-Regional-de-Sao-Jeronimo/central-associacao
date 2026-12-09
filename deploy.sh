@@ -62,6 +62,47 @@ fi
 
 # 4. Sincronizar esquema do banco de dados PostgreSQL e rodar seed do Admin
 echo "🗄️  4/5 Sincronizando banco de dados e garantindo admin..."
+$DOCKER_COMPOSE exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'users'
+      AND column_name = 'email'
+  ) AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'users'
+      AND column_name = 'username'
+  ) THEN
+    ALTER TABLE "users" RENAME COLUMN "email" TO "username";
+
+    UPDATE "users" u
+    SET "username" = LOWER(TRIM(SPLIT_PART(u."username", '@', 1)))
+    WHERE u."username" LIKE '%@%'
+      AND NULLIF(LOWER(TRIM(SPLIT_PART(u."username", '@', 1))), '') IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1
+        FROM "users" u2
+        WHERE u2."id" <> u."id"
+          AND LOWER(TRIM(SPLIT_PART(u2."username", '@', 1))) = LOWER(TRIM(SPLIT_PART(u."username", '@', 1)))
+      );
+
+    IF EXISTS (
+      SELECT 1
+      FROM pg_indexes
+      WHERE schemaname = 'public'
+        AND tablename = 'users'
+        AND indexname = 'users_email_key'
+    ) THEN
+      ALTER INDEX "users_email_key" RENAME TO "users_username_key";
+    END IF;
+  END IF;
+END $$;
+SQL
 $DOCKER_COMPOSE exec -T backend pnpm prisma db push
 $DOCKER_COMPOSE exec -T backend pnpm prisma db seed
 
