@@ -640,7 +640,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Carteirinha (HRSJ)</th>
                   <th className="px-4 py-3">Brinde do Ano</th>
-                  <th className="px-4 py-3">Admissão</th>
+                  <th className="px-4 py-3">Entrada na Associação</th>
                   <th className="px-4 py-3 text-right">Ações</th>
                 </tr>
               </thead>
@@ -782,7 +782,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                     </td>
 
                     <td className="px-4 py-3.5 text-slate-500 font-medium">
-                      {formatDate(assoc.admissionDate)}
+                      {formatDate(assoc.associationDate)}
                     </td>
 
                     <td className="px-4 py-3.5 text-right">
@@ -1068,7 +1068,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
             <th className="py-2 px-1.5">Carteirinha</th>
             <th className="py-2 px-1.5">Brinde</th>
             <th className="py-2 px-1.5">Setor / Departamento</th>
-            <th className="py-2 px-1.5 text-right">Admissão</th>
+            <th className="py-2 px-1.5 text-right">Entrada na Associação</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 font-medium text-slate-800">
@@ -1118,7 +1118,7 @@ export const AssociatesPage: React.FC<AssociatesPageProps> = ({ isAdmin = false 
                 )}
               </td>
               <td className="py-1.5 px-1.5">{assoc.address?.replace('Departamento: ', '') || '-'}</td>
-              <td className="py-1.5 px-1.5 text-right font-mono">{formatDate(assoc.admissionDate)}</td>
+              <td className="py-1.5 px-1.5 text-right font-mono">{formatDate(assoc.associationDate)}</td>
             </tr>
           ))}
         </tbody>
