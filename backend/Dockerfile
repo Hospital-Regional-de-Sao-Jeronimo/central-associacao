@@ -7,7 +7,8 @@ RUN corepack prepare pnpm@10.17.1 --activate
 
 COPY .npmrc package.json pnpm-lock.yaml ./
 
-RUN pnpm install
+RUN pnpm install --frozen-lockfile \
+  && rm -rf /root/.local/share/pnpm/store /root/.cache
 
 COPY . .
 

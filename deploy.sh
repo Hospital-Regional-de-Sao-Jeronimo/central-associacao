@@ -34,11 +34,28 @@ if [ ! -f .env ]; then
 fi
 
 # 1. Baixar as últimas alterações do repositório (se aplicável)
-echo "📦 1/4 Verificando código atualizado..."
+echo "📦 1/5 Verificando código atualizado..."
 git pull origin main 2>/dev/null || true
 
+# 2. Verificar espaço em disco e limpar cache/imagens Docker antigas antes do build
+echo "🧹 Limpando imagens/cache Docker antigos antes do build..."
+DISK_INFO=$( (df -Pk /var/lib/containerd 2>/dev/null || df -Pk /) | awk 'NR==2 {print $4, $5}' )
+DISK_AVAIL_KB=$(echo "$DISK_INFO" | awk '{print $1}')
+DISK_USAGE=$(echo "$DISK_INFO" | awk '{gsub("%",""); print $2}')
+echo "💾 Disco antes da limpeza: ${DISK_USAGE:-?}% usado ($(( ${DISK_AVAIL_KB:-0} / 1024 )) MB livres)"
+
+docker image prune -f || true
+if [ -z "$DISK_USAGE" ] || [ "$DISK_USAGE" -ge 75 ] || [ "${DISK_AVAIL_KB:-0}" -lt 5242880 ]; then
+  echo "⚠️ Pouco espaço em disco — executando limpeza completa de build cache e imagens não utilizadas..."
+  docker builder prune -af || true
+  docker image prune -af || true
+  df -h / || true
+else
+  docker builder prune -f --filter "until=168h" || true
+fi
+
 # 2. Reconstruir e subir os containers Docker
-echo "🐳 2/4 Reconstruindo e iniciando containers Docker..."
+echo "🐳 2/5 Reconstruindo e iniciando containers Docker..."
 $DOCKER_COMPOSE up -d --build --remove-orphans
 
 # Aguardar o banco de dados estar 100% pronto para aceitar conexões
@@ -106,9 +123,10 @@ SQL
 $DOCKER_COMPOSE exec -T backend pnpm prisma db push
 $DOCKER_COMPOSE exec -T backend pnpm prisma db seed
 
-# 5. Limpar imagens Docker antigas/não utilizadas para economizar disco
-echo "🧹 5/5 Limpando imagens docker antigas..."
+# 5. Limpar imagens e cache Docker antigos para economizar disco
+echo "🧹 5/5 Limpando imagens e cache docker antigos..."
 docker image prune -f || true
+docker builder prune -f --filter "until=168h" || true
 
 # Ensure workspace permissions remain accessible to runner user
 chown -R $USER:$USER . 2>/dev/null || true
